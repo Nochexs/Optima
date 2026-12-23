@@ -35,6 +35,22 @@ interface SettingsProps {
 
 const GITHUB_REPO_URL = 'https://github.com/Nochexs/Optima';
 
+/** ISO tarih metnini "Son kontrol: 2 dakika önce" biçiminde Türkçe göreli zamana çevirir */
+function formatRelativeTime(isoDate: string | null): string {
+  if (!isoDate) return 'henüz kontrol edilmedi';
+  const ts = Date.parse(isoDate);
+  if (!Number.isFinite(ts)) return 'güncel';
+
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'Az önce';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} dakika önce`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour} saat önce`;
+  const diffDay = Math.floor(diffHour / 24);
+  return `${diffDay} gün önce`;
+}
+
 /** Kapsamlı Ayarlar sayfası: tüm değişiklikler anında user.json'a kaydedilir */
 export function Settings({
   profile,
@@ -52,9 +68,16 @@ export function Settings({
   );
   const [refreshingDb, setRefreshingDb] = useState(false);
   const [dbMessage, setDbMessage] = useState('');
+  const [, setTimeTick] = useState(0);
 
   useEffect(() => {
     void getCurrentAppVersion().then(setAppVersion);
+  }, []);
+
+  // "2 dakika önce" etiketinin Settings açıkken canlı güncellenmesi
+  useEffect(() => {
+    const timer = window.setInterval(() => setTimeTick((n) => n + 1), 30_000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const handleCheckUpdate = async () => {
@@ -213,7 +236,7 @@ export function Settings({
             <p>
               Kaynak:{' '}
               {dbStatus.source === 'cache'
-                ? `Önbellek (${dbStatus.updatedAt ?? 'güncel'})`
+                ? `Önbellek · Son kontrol: ${formatRelativeTime(dbStatus.updatedAt)}`
                 : 'Yerleşik JSON listesi'}
             </p>
           </div>
