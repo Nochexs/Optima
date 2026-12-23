@@ -1,10 +1,10 @@
-// Optima-Setup indirme, native Win32 UAC ile NSIS sessiz kurulum ve başlatma komutları
+// Optima-Setup: Optima.exe dosyasını doğrudan indirip NSIS penceresi olmadan kurar
 use futures_util::StreamExt;
 use reqwest::header::USER_AGENT;
 use serde::Serialize;
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::{BufWriter, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use tauri::{AppHandle, Emitter};
 
@@ -15,9 +15,9 @@ pub struct SetupProgress {
     pub total: u64,
 }
 
-/// Windows üzerinde PowerShell kullanmadan doğrudan ShellExecuteExW ile UAC yükseltmeli süreç çalıştırır
+/// Hedef klasöre yazma izni yoksa Win32 ShellExecuteExW (runas) ile gizlice klasör oluşturup Optima.exe kopyalar
 #[cfg(target_os = "windows")]
-fn run_elevated_and_wait(exe_path: &PathBuf, args: &str) -> Result<u32, String> {
+fn copy_exe_elevated(src: &Path, target_dir: &Path, dst: &Path) -> Result<(), String> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Foundation::CloseHandle;
@@ -27,15 +27,23 @@ fn run_elevated_and_wait(exe_path: &PathBuf, args: &str) -> Result<u32, String> 
     use windows_sys::Win32::UI::Shell::{
         ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
     };
-    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
 
     fn to_wide(s: &str) -> Vec<u16> {
         OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
     }
 
+    let args = format!(
+        "/c if not exist \"{}\" mkdir \"{}\" & copy /y \"{}\" \"{}\" >nul",
+        target_dir.to_string_lossy(),
+        target_dir.to_string_lossy(),
+        src.to_string_lossy(),
+        dst.to_string_lossy(),
+    );
+
     let verb = to_wide("runas");
-    let file = to_wide(&exe_path.to_string_lossy());
-    let params = to_wide(args);
+    let file = to_wide("cmd.exe");
+    let params = to_wide(&args);
 
     let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
     info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
@@ -43,7 +51,7 @@ fn run_elevated_and_wait(exe_path: &PathBuf, args: &str) -> Result<u32, String> 
     info.lpVerb = verb.as_ptr();
     info.lpFile = file.as_ptr();
     info.lpParameters = params.as_ptr();
-    info.nShow = SW_SHOWNORMAL;
+    info.nShow = SW_HIDE;
 
     let ok = unsafe { ShellExecuteExW(&mut info) };
     if ok == 0 {
@@ -59,18 +67,20 @@ fn run_elevated_and_wait(exe_path: &PathBuf, args: &str) -> Result<u32, String> 
         }
     }
 
-    Ok(exit_code)
+    if exit_code != 0 {
+        return Err(format!("Dosya kopyalama başarısız oldu (kod: {exit_code})."));
+    }
+
+    Ok(())
 }
 
-/// Optima-Update.exe dosyasını %TEMP%\Optima-Update.exe yoluna stream ederek indirir
-/// ve NSIS sessiz kurulum komutunu çalıştırır: Optima-Update.exe /S /D=<SEÇİLEN_YOL>
+/// Optima.exe dosyasını %TEMP%\Optima.exe yoluna stream ederek indirir ve seçilen klasöre doğrudan kurar
 #[tauri::command]
 pub async fn download_and_install_optima(
     app: AppHandle,
     url: String,
     install_dir: String,
 ) -> Result<(), String> {
-    // Yolun başındaki/sonundaki boşlukları ve olası tırnakları temizle
     let clean_dir = install_dir
         .trim()
         .trim_matches('"')
@@ -91,24 +101,23 @@ pub async fn download_and_install_optima(
         .header(USER_AGENT, "Optima-Setup/1.0")
         .send()
         .await
-        .map_err(|e| format!("Kurulum paketi indirilemedi: {e}"))?;
+        .map_err(|e| format!("Optima indirilemedi: {e}"))?;
 
     if !response.status().is_success() {
         if response.status() == reqwest::StatusCode::NOT_FOUND {
             return Err(
-                "Kurulum paketi henüz GitHub Releases üzerinde yayınlanmadı (HTTP 404). Supabase app_updates.download_url alanını geçerli Optima-Update.exe linkiyle güncelleyin.".to_string(),
+                "Optima.exe henüz GitHub Releases üzerinde yayınlanmadı (HTTP 404). Supabase app_updates.download_url alanını kontrol edin.".to_string(),
             );
         }
         return Err(format!("İndirme başarısız (HTTP {})", response.status()));
     }
 
     let total = response.content_length().unwrap_or(0);
-    let temp_installer = std::env::temp_dir().join("Optima-Update.exe");
+    let temp_exe = std::env::temp_dir().join("Optima.exe");
 
-    // Dosya tanıtıcısının NSIS çalıştırılmadan önce kapanması için ayrı blokta yaz
     {
-        let file = File::create(&temp_installer)
-            .map_err(|e| format!("Geçici kurulum dosyası oluşturulamadı: {e}"))?;
+        let file = File::create(&temp_exe)
+            .map_err(|e| format!("Geçici dosya oluşturulamadı: {e}"))?;
         let mut writer = BufWriter::new(file);
 
         let mut downloaded: u64 = 0;
@@ -121,7 +130,6 @@ pub async fn download_and_install_optima(
                 .map_err(|e| format!("Dosya yazma hatası: {e}"))?;
 
             downloaded += chunk.len() as u64;
-
             let _ = app.emit("setup-progress", SetupProgress { downloaded, total });
         }
 
@@ -130,35 +138,27 @@ pub async fn download_and_install_optima(
             .map_err(|e| format!("Dosya tamponu boşaltılamadı: {e}"))?;
     }
 
-    // Kurulum aşamasına geçildiğini arayüze bildir
     let _ = app.emit("setup-installing", ());
 
-    // NSIS kuralı: /D= her zaman en sonda olmalı ve boşluk içeren yollarda bile tırnak konulmamalı
-    #[cfg(target_os = "windows")]
-    {
-        let args = format!("/S /D={clean_dir}");
-        let code = run_elevated_and_wait(&temp_installer, &args)?;
-        if code != 0 {
-            return Err(format!("NSIS kurulumu hata koduyla sonlandı: {code}"));
+    let target_dir = PathBuf::from(&clean_dir);
+    let dst_exe = target_dir.join("Optima.exe");
+
+    // Önce doğrudan kopyalamayı dene (yönetici gerektirmeyen klasörler için); izin yoksa UAC kullan
+    let direct_copy = fs::create_dir_all(&target_dir)
+        .and_then(|_| fs::copy(&temp_exe, &dst_exe).map(|_| ()));
+
+    if direct_copy.is_err() {
+        #[cfg(target_os = "windows")]
+        {
+            copy_exe_elevated(&temp_exe, &target_dir, &dst_exe)?;
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            return Err("Hedef klasöre yazılamadı.".to_string());
         }
     }
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        let status = Command::new(&temp_installer)
-            .arg("/S")
-            .arg(format!("/D={clean_dir}"))
-            .status()
-            .map_err(|e| format!("Sessiz kurulum başlatılamadı: {e}"))?;
-
-        if !status.success() {
-            return Err(format!(
-                "NSIS kurulumu hata koduyla sonlandı: {:?}",
-                status.code()
-            ));
-        }
-    }
-
+    let _ = fs::remove_file(&temp_exe);
     Ok(())
 }
 
