@@ -28,6 +28,11 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "Nochexs",
+    "copyright": "Copyright (c) 2026 Nochexs",
+    "category": "Utility",
+    "shortDescription": "Açık kaynaklı, hafif Windows sistem analiz aracı",
+    "longDescription": "Optima, Windows için Tauri v2, Rust ve React ile geliştirilmiş açık kaynaklı ve hafif bir sistem analiz aracıdır.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

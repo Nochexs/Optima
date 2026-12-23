@@ -1,4 +1,5 @@
 // Sistem bilgisi, diskler, harici sidecar sensör okuma ve canlı veri akışı modülü
+// Antivirüs yanlış uyarılarını (false positive) önlemek için gizli PowerShell çağrısı içermez.
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -100,25 +101,28 @@ impl HardwareState {
     }
 }
 
-/// Windows üzerinde bir kez GPU adını okur (bulunamazsa güvenli varsayılan döner)
+/// Windows Kayıt Defteri (winreg) üzerinden doğrudan GPU adını okur (PowerShell yok)
 fn detect_gpu_name() -> String {
     #[cfg(target_os = "windows")]
     {
-        let output = Command::new("powershell")
-            .args([
-                "-NoProfile",
-                "-NonInteractive",
-                "-Command",
-                "(Get-CimInstance Win32_VideoController | Select-Object -First 1 -ExpandProperty Name)",
-            ])
-            .creation_flags(CREATE_NO_WINDOW)
-            .output();
+        use winreg::enums::HKEY_LOCAL_MACHINE;
+        use winreg::RegKey;
 
-        if let Ok(out) = output {
-            if out.status.success() {
-                let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
-                if !text.is_empty() {
-                    return text;
+        let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
+        let base_path =
+            r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+
+        if let Ok(class_key) = hklm.open_subkey(base_path) {
+            for idx in ["0000", "0001", "0002", "0003"] {
+                if let Ok(adapter) = class_key.open_subkey(idx) {
+                    if let Ok(desc) = adapter.get_value::<String, _>("DriverDesc") {
+                        let trimmed = desc.trim();
+                        if !trimmed.is_empty()
+                            && !trimmed.to_lowercase().contains("microsoft basic")
+                        {
+                            return trimmed.to_string();
+                        }
+                    }
                 }
             }
         }
@@ -138,7 +142,7 @@ fn locate_sensor_sidecar() -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.exists())
 }
 
-/// Sidecar yoksa NVIDIA GPU sıcaklığını nvidia-smi üzerinden sessizce okumayı dener
+/// Sidecar yoksa NVIDIA GPU sıcaklığını resmi nvidia-smi aracıyla okur
 fn read_nvidia_gpu_temp() -> Option<f32> {
     #[cfg(target_os = "windows")]
     {
@@ -165,130 +169,20 @@ fn read_nvidia_gpu_temp() -> Option<f32> {
     }
 }
 
-/// Yerel Windows WMI / LibreHardwareMonitor üzerinden CPU sıcaklığı, voltajı ve disk sağlığını okur
-fn read_native_wmi_sensors(gpu_temp_c: Option<f32>) -> SensorSnapshot {
-    #[cfg(target_os = "windows")]
-    {
-        // Tek bir PowerShell çağrısıyla voltaj, fiziksel disk sağlığı ve varsa LHM/OHM/ACPI CPU sıcaklığını topla
-        let script = r#"
-$res = @{
-  cpuTempC = $null
-  cpuVoltageV = $null
-  smartDisks = @()
-}
-
-try {
-  $v = (Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty CurrentVoltage)
-  if ($v -and $v -gt 0) {
-    $res.cpuVoltageV = [math]::Round(($v / 10.0), 3)
-  }
-} catch {}
-
-foreach ($ns in @('root/LibreHardwareMonitor', 'root/OpenHardwareMonitor')) {
-  if ($null -eq $res.cpuTempC) {
-    try {
-      $s = Get-CimInstance -Namespace $ns -ClassName Sensor -ErrorAction SilentlyContinue |
-        Where-Object { $_.SensorType -eq 'Temperature' -and $_.Name -match 'CPU Package|Tctl|Tdie|Core \(Tctl' } |
-        Select-Object -First 1
-      if ($s -and $null -ne $s.Value) {
-        $res.cpuTempC = [math]::Round([double]$s.Value, 1)
-      }
-    } catch {}
-  }
-}
-
-if ($null -eq $res.cpuTempC) {
-  try {
-    $tz = Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction SilentlyContinue |
-      Select-Object -First 1 -ExpandProperty CurrentTemperature
-    if ($tz -and $tz -gt 2732) {
-      $res.cpuTempC = [math]::Round(($tz / 10.0) - 273.15, 1)
-    }
-  } catch {}
-}
-
-try {
-  $disks = Get-PhysicalDisk -ErrorAction SilentlyContinue
-  foreach ($d in $disks) {
-    $res.smartDisks += @{
-      device = "$($d.FriendlyName) ($($d.MediaType))"
-      healthPercent = $null
-      tempC = $null
-      status = [string]$d.HealthStatus
-    }
-  }
-} catch {}
-
-$res | ConvertTo-Json -Compress -Depth 4
-"#;
-
-        if let Ok(output) = Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", script])
-            .creation_flags(CREATE_NO_WINDOW)
-            .output()
-        {
-            if output.status.success() {
-                let raw = String::from_utf8_lossy(&output.stdout);
-                #[derive(Deserialize)]
-                #[serde(rename_all = "camelCase")]
-                struct NativePayload {
-                    cpu_temp_c: Option<f32>,
-                    cpu_voltage_v: Option<f32>,
-                    #[serde(default)]
-                    smart_disks: Vec<SmartDiskHealth>,
-                }
-
-                if let Ok(mut parsed) = serde_json::from_str::<NativePayload>(raw.trim()) {
-                    // PowerShell çıktısı OEM kod sayfasında geldiği için Türkçe çeviriyi Rust'ta UTF-8 yap
-                    for disk in &mut parsed.smart_disks {
-                        if disk.status.eq_ignore_ascii_case("Healthy") {
-                            disk.status = "Sağlıklı".to_string();
-                        } else if disk.status.eq_ignore_ascii_case("Warning") {
-                            disk.status = "Uyarı".to_string();
-                        } else if disk.status.eq_ignore_ascii_case("Unhealthy") {
-                            disk.status = "Riskli".to_string();
-                        }
-                    }
-                    let has_any = gpu_temp_c.is_some()
-                        || parsed.cpu_temp_c.is_some()
-                        || parsed.cpu_voltage_v.is_some()
-                        || !parsed.smart_disks.is_empty();
-
-                    return SensorSnapshot {
-                        status: if has_any {
-                            "partial_native".to_string()
-                        } else {
-                            "sidecar_unavailable".to_string()
-                        },
-                        cpu_temp_c: parsed.cpu_temp_c,
-                        gpu_temp_c,
-                        cpu_voltage_v: parsed.cpu_voltage_v,
-                        smart_disks: parsed.smart_disks,
-                    };
-                }
-            }
-        }
-    }
-
-    if let Some(gpu_temp) = gpu_temp_c {
-        return SensorSnapshot {
-            status: "partial_native".to_string(),
-            cpu_temp_c: None,
-            gpu_temp_c: Some(gpu_temp),
-            cpu_voltage_v: None,
-            smart_disks: Vec::new(),
-        };
-    }
-
-    SensorSnapshot::unavailable("sidecar_unavailable")
-}
-
 /// Hafif harici sidecar .exe ile stdin/stdout JSON protokolü üzerinden sensör verisi okur.
-/// Sidecar yoksa veya hata verirse çökmeden nvidia-smi + Windows WMI fallback döndürür.
+/// Sidecar yoksa yalnızca resmi nvidia-smi sonucunu güvenli yedek olarak döndürür.
 fn query_sensor_sidecar() -> SensorSnapshot {
     let Some(sidecar_path) = locate_sensor_sidecar() else {
-        let gpu_temp = read_nvidia_gpu_temp();
-        return read_native_wmi_sensors(gpu_temp);
+        if let Some(gpu_temp) = read_nvidia_gpu_temp() {
+            return SensorSnapshot {
+                status: "partial_native".to_string(),
+                cpu_temp_c: None,
+                gpu_temp_c: Some(gpu_temp),
+                cpu_voltage_v: None,
+                smart_disks: Vec::new(),
+            };
+        }
+        return SensorSnapshot::unavailable("sidecar_unavailable");
     };
 
     let mut cmd = Command::new(sidecar_path);
@@ -303,12 +197,10 @@ fn query_sensor_sidecar() -> SensorSnapshot {
         return SensorSnapshot::unavailable("sidecar_unavailable");
     };
 
-    // Sidecar'a tek satırlık JSON okuma isteği gönder
     if let Some(mut stdin) = child.stdin.take() {
         let _ = writeln!(stdin, r#"{{"cmd":"read"}}"#);
     }
 
-    // Stdout üzerinden tek satırlık JSON yanıtını oku
     let snapshot = if let Some(stdout) = child.stdout.take() {
         let mut reader = BufReader::new(stdout);
         let mut line = String::new();
@@ -325,7 +217,7 @@ fn query_sensor_sidecar() -> SensorSnapshot {
     snapshot
 }
 
-/// Bağlı disklerin kapasite ve kullanım özetini toplar
+/// Bağlı disklerin kapasite ve kullanım özetini doğrudan sysinfo ile toplar
 fn collect_disks() -> Vec<DiskInfo> {
     let disks = Disks::new_with_refreshed_list();
     let bytes_per_gb = 1024.0 * 1024.0 * 1024.0;
@@ -424,7 +316,6 @@ pub fn set_hardware_polling_interval(
     let clamped = interval_ms.clamp(500, 30_000);
     state.polling_interval_ms.store(clamped, Ordering::Relaxed);
 
-    // Arka plan akışı henüz başlamadıysa tek bir hafif döngü başlat
     if state
         .stream_running
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)

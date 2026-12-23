@@ -1,4 +1,4 @@
-// Optima-Setup indirme, NSIS sessiz kurulum ve başlatma komutları
+// Optima-Setup indirme, native Win32 UAC ile NSIS sessiz kurulum ve başlatma komutları
 use futures_util::StreamExt;
 use reqwest::header::USER_AGENT;
 use serde::Serialize;
@@ -13,6 +13,53 @@ use tauri::{AppHandle, Emitter};
 pub struct SetupProgress {
     pub downloaded: u64,
     pub total: u64,
+}
+
+/// Windows üzerinde PowerShell kullanmadan doğrudan ShellExecuteExW ile UAC yükseltmeli süreç çalıştırır
+#[cfg(target_os = "windows")]
+fn run_elevated_and_wait(exe_path: &PathBuf, args: &str) -> Result<u32, String> {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        GetExitCodeProcess, WaitForSingleObject, INFINITE,
+    };
+    use windows_sys::Win32::UI::Shell::{
+        ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    fn to_wide(s: &str) -> Vec<u16> {
+        OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+    }
+
+    let verb = to_wide("runas");
+    let file = to_wide(&exe_path.to_string_lossy());
+    let params = to_wide(args);
+
+    let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
+    info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+    info.fMask = SEE_MASK_NOCLOSEPROCESS;
+    info.lpVerb = verb.as_ptr();
+    info.lpFile = file.as_ptr();
+    info.lpParameters = params.as_ptr();
+    info.nShow = SW_SHOWNORMAL;
+
+    let ok = unsafe { ShellExecuteExW(&mut info) };
+    if ok == 0 {
+        return Err("Yönetici izni verilmedi veya kurulum başlatılamadı.".to_string());
+    }
+
+    let mut exit_code: u32 = 0;
+    if !info.hProcess.is_null() {
+        unsafe {
+            WaitForSingleObject(info.hProcess, INFINITE);
+            GetExitCodeProcess(info.hProcess, &mut exit_code);
+            CloseHandle(info.hProcess);
+        }
+    }
+
+    Ok(exit_code)
 }
 
 /// Optima-Update.exe dosyasını %TEMP%\Optima-Update.exe yoluna stream ederek indirir
@@ -86,36 +133,30 @@ pub async fn download_and_install_optima(
     // Kurulum aşamasına geçildiğini arayüze bildir
     let _ = app.emit("setup-installing", ());
 
-    // NSIS kuralı: /D= her zaman en sonda olmalı ve boşluk içeren yollarda bile tırnak konulmamalı.
-    // perMachine NSIS paketi yönetici izni istediği için (os error 740) Windows'ta UAC ile (Start-Process -Verb RunAs) başlatıyoruz.
+    // NSIS kuralı: /D= her zaman en sonda olmalı ve boşluk içeren yollarda bile tırnak konulmamalı
     #[cfg(target_os = "windows")]
-    let status = {
-        let escaped_exe = temp_installer.to_string_lossy().replace('\'', "''");
-        let escaped_dir = clean_dir.replace('\'', "''");
-        let ps_script = format!(
-            "$p = Start-Process -FilePath '{escaped_exe}' -ArgumentList '/S /D={escaped_dir}' -Verb RunAs -Wait -PassThru; exit $p.ExitCode"
-        );
-
-        use std::os::windows::process::CommandExt;
-        Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", &ps_script])
-            .creation_flags(0x0800_0000)
-            .status()
-            .map_err(|e| format!("Sessiz kurulum başlatılamadı: {e}"))?
-    };
+    {
+        let args = format!("/S /D={clean_dir}");
+        let code = run_elevated_and_wait(&temp_installer, &args)?;
+        if code != 0 {
+            return Err(format!("NSIS kurulumu hata koduyla sonlandı: {code}"));
+        }
+    }
 
     #[cfg(not(target_os = "windows"))]
-    let status = Command::new(&temp_installer)
-        .arg("/S")
-        .arg(format!("/D={clean_dir}"))
-        .status()
-        .map_err(|e| format!("Sessiz kurulum başlatılamadı: {e}"))?;
+    {
+        let status = Command::new(&temp_installer)
+            .arg("/S")
+            .arg(format!("/D={clean_dir}"))
+            .status()
+            .map_err(|e| format!("Sessiz kurulum başlatılamadı: {e}"))?;
 
-    if !status.success() {
-        return Err(format!(
-            "NSIS kurulumu hata koduyla sonlandı: {:?}",
-            status.code()
-        ));
+        if !status.success() {
+            return Err(format!(
+                "NSIS kurulumu hata koduyla sonlandı: {:?}",
+                status.code()
+            ));
+        }
     }
 
     Ok(())

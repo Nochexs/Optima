@@ -4,6 +4,7 @@ use reqwest::header::USER_AGENT;
 use serde::Serialize;
 use std::fs::File;
 use std::io::{BufWriter, Write};
+#[cfg(not(target_os = "windows"))]
 use std::process::Command;
 use tauri::{AppHandle, Emitter};
 
@@ -104,17 +105,35 @@ pub async fn download_and_run_update(app: AppHandle, url: String) -> Result<(), 
             .map_err(|e| format!("Dosya tamponu boşaltılamadı: {e}"))?;
     }
 
-    // perMachine NSIS paketi yönetici izni istediği için (os error 740) Windows'ta UAC ile başlat
+    // perMachine NSIS paketi yönetici izni istediği için PowerShell kullanmadan doğrudan Win32 ShellExecuteW ile başlat
     #[cfg(target_os = "windows")]
     {
-        let escaped_exe = temp_path.to_string_lossy().replace('\'', "''");
-        let ps_script = format!("Start-Process -FilePath '{escaped_exe}' -Verb RunAs");
-        use std::os::windows::process::CommandExt;
-        Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", &ps_script])
-            .creation_flags(0x0800_0000)
-            .spawn()
-            .map_err(|e| format!("Güncelleme kurulumu başlatılamadı: {e}"))?;
+        use std::ffi::OsStr;
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::UI::Shell::ShellExecuteW;
+        use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+        let verb: Vec<u16> = OsStr::new("runas").encode_wide().chain(Some(0)).collect();
+        let file: Vec<u16> = temp_path
+            .as_os_str()
+            .encode_wide()
+            .chain(Some(0))
+            .collect();
+
+        let result = unsafe {
+            ShellExecuteW(
+                std::ptr::null_mut(),
+                verb.as_ptr(),
+                file.as_ptr(),
+                std::ptr::null(),
+                std::ptr::null(),
+                SW_SHOWNORMAL,
+            )
+        };
+
+        if (result as isize) <= 32 {
+            return Err("Yönetici izni verilmedi veya güncelleme başlatılamadı.".to_string());
+        }
     }
 
     #[cfg(not(target_os = "windows"))]

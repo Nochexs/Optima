@@ -27,6 +27,11 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "Nochexs",
+    "copyright": "Copyright (c) 2026 Nochexs",
+    "category": "Utility",
+    "shortDescription": "Optima özel kurulum sihirbazı",
+    "longDescription": "Optima açık kaynak Windows sistem analiz aracı için modern kurulum sihirbazı.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
