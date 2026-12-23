@@ -5,29 +5,18 @@ build/
 Release/
 src-tauri/target/
 src-tauri/gen/
-custom-setup/node_modules/
-custom-setup/dist/
-custom-setup/src-tauri/target/
-custom-setup/src-tauri/gen/
 
-# Kullanılmayan mobil/AppX ikonları (yalnızca Windows NSIS)
+# Kullanılmayan mobil/AppX ikonları (yalnızca Windows)
 src-tauri/icons/android/
 src-tauri/icons/ios/
 src-tauri/icons/Square*.png
 src-tauri/icons/StoreLogo.png
 src-tauri/icons/source.png
-custom-setup/src-tauri/icons/android/
-custom-setup/src-tauri/icons/ios/
-custom-setup/src-tauri/icons/Square*.png
-custom-setup/src-tauri/icons/StoreLogo.png
-custom-setup/src-tauri/icons/source.png
 
 # Ortam değişkenleri (gizli tutulur)
 .env
 .env.local
 .env.*.local
-custom-setup/.env
-custom-setup/.env.local
 
 # Editör ve sistem dosyaları
 .vscode/*
