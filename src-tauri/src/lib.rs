@@ -54,6 +54,8 @@ pub fn run() {
             storage::has_desktop_shortcut,
             storage::create_desktop_shortcut,
             updater::get_app_version,
+            updater::get_current_exe_sha256,
+            updater::get_remote_exe_sha256,
             updater::get_update_file_size,
             updater::download_and_run_update,
         ])

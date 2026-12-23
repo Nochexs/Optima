@@ -1,9 +1,10 @@
 // Doğrudan Optima.exe indiren, NSIS arayüzü olmadan güncelleyip yeniden başlatan modül
 use futures_util::StreamExt;
 use reqwest::header::USER_AGENT;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::io::{BufReader, BufWriter, Read, Write};
 use tauri::{AppHandle, Emitter};
 
 /// İndirme ilerlemesi için arayüze yayınlanan event verisi
@@ -17,6 +18,96 @@ pub struct UpdateProgress {
 #[tauri::command]
 pub fn get_app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
+}
+
+/// Çalışmakta olan Optima.exe dosyasının SHA-256 özetini (küçük harf hex) hesaplar
+#[tauri::command]
+pub fn get_current_exe_sha256() -> Result<String, String> {
+    let exe_path =
+        std::env::current_exe().map_err(|e| format!("Uygulama yolu alınamadı: {e}"))?;
+    let file = File::open(&exe_path).map_err(|e| format!("Dosya açılamadı: {e}"))?;
+    let mut reader = BufReader::new(file);
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+
+    loop {
+        let n = reader
+            .read(&mut buf)
+            .map_err(|e| format!("Dosya okunamadı: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+
+    let digest = hasher.finalize();
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    Ok(hex)
+}
+
+#[derive(Debug, Deserialize)]
+struct GithubAssetInfo {
+    name: String,
+    digest: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GithubReleaseInfo {
+    assets: Vec<GithubAssetInfo>,
+}
+
+/// GitHub Releases API'den belirtilen sürümdeki Optima.exe dosyasının SHA-256 özetini çeker.
+/// Böylece sürüm numarası değişmese bile (v1.0.0 hotfix) yeni derleme tek istekte anlaşılır.
+#[tauri::command]
+pub async fn get_remote_exe_sha256(download_url: String) -> Result<Option<String>, String> {
+    // URL formatı: https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>
+    let stripped = download_url
+        .strip_prefix("https://github.com/")
+        .ok_or_else(|| "Geçersiz GitHub indirme adresi.".to_string())?;
+    let parts: Vec<&str> = stripped.split('/').collect();
+    if parts.len() < 6 || parts[2] != "releases" || parts[3] != "download" {
+        return Ok(None);
+    }
+
+    let owner = parts[0];
+    let repo = parts[1];
+    let tag = parts[4];
+    let asset_name = parts[5];
+
+    let api_url =
+        format!("https://api.github.com/repos/{owner}/{repo}/releases/tags/{tag}");
+
+    let client = reqwest::Client::builder()
+        .user_agent("Optima-Updater/1.0")
+        .build()
+        .map_err(|e| format!("HTTP istemcisi oluşturulamadı: {e}"))?;
+
+    let response = client
+        .get(&api_url)
+        .header(USER_AGENT, "Optima-Updater/1.0")
+        .send()
+        .await
+        .map_err(|e| format!("GitHub sürüm bilgisi alınamadı: {e}"))?;
+
+    if !response.status().is_success() {
+        return Ok(None);
+    }
+
+    let body = response
+        .text()
+        .await
+        .map_err(|e| format!("GitHub yanıtı okunamadı: {e}"))?;
+    let release: GithubReleaseInfo = serde_json::from_str(&body)
+        .map_err(|e| format!("GitHub yanıtı çözümlenemedi: {e}"))?;
+
+    let hash = release
+        .assets
+        .into_iter()
+        .find(|a| a.name.eq_ignore_ascii_case(asset_name))
+        .and_then(|a| a.digest)
+        .map(|d| d.strip_prefix("sha256:").unwrap_or(&d).to_lowercase());
+
+    Ok(hash)
 }
 
 /// HTTP HEAD isteğiyle uzak Optima.exe dosyasının gerçek byte boyutunu alır

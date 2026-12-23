@@ -85,6 +85,7 @@ export interface UpdateCheckResult {
   mode: UpdateMode;
   currentVersion: string;
   hasUpdate: boolean;
+  isHotfix?: boolean;
   isBlocked: boolean;
   isMandatory: boolean;
   latest: AppUpdateRecord | null;

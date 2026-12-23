@@ -115,16 +115,54 @@ export async function checkForUpdates(
   const blocked = Array.isArray(latest.blocked_versions)
     ? latest.blocked_versions
     : [];
-  const mode = getUpdateMode(currentVersion, latest.version, blocked);
+  let mode = getUpdateMode(currentVersion, latest.version, blocked);
+  let isHotfix = false;
+
+  // Sürüm numarası aynı olsa bile (ör. v1.0.0 UI düzeltmesi) GitHub'daki SHA-256 farklıysa güncelleme algıla
+  if (
+    mode === 'none' &&
+    compareVersions(latest.version, currentVersion) === 0 &&
+    isTauriRuntime()
+  ) {
+    try {
+      const [localHash, remoteHash] = await Promise.all([
+        invoke<string>('get_current_exe_sha256'),
+        invoke<string | null>('get_remote_exe_sha256', {
+          downloadUrl: latest.download_url,
+        }),
+      ]);
+
+      if (
+        remoteHash &&
+        localHash &&
+        remoteHash.toLowerCase() !== localHash.toLowerCase()
+      ) {
+        mode = 'upgrade';
+        isHotfix = true;
+      }
+    } catch {
+      // Hash kontrolü başarısız olursa mevcut davranışı koru (kilitleme)
+    }
+  }
+
   const isBlocked = mode === 'rollback';
 
   return {
     mode,
     currentVersion,
     hasUpdate: mode !== 'none',
+    isHotfix,
     isBlocked,
     isMandatory: latest.is_mandatory || isBlocked,
-    latest,
+    latest: isHotfix
+      ? {
+          ...latest,
+          title: `${latest.title} (Yeni Derleme)`,
+          changelog:
+            latest.changelog ||
+            'Aynı sürüm numarası altında yeni bir arayüz/hata düzeltmesi yayınlandı.',
+        }
+      : latest,
   };
 }
 
