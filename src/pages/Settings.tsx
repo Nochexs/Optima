@@ -176,6 +176,25 @@ export function Settings({
             className="h-4 w-4 accent-sky-400"
           />
         </label>
+
+        {/* Şeffaf veri bilgilendirme kutusu */}
+        <div className="grid grid-cols-1 gap-3 rounded-xl border border-white/10 bg-black/25 p-3.5 text-xs md:grid-cols-2">
+          <div className="space-y-1 text-slate-300">
+            <p className="font-medium text-emerald-300">Paylaşılanlar</p>
+            <p className="text-[11px] leading-relaxed text-slate-400">
+              Rastgele cihaz UUID&apos;si, işletim sistemi sürümü, CPU/GPU model adı,
+              toplam RAM (GB), Optima sürümü ve katalogda olmayan donanım adı.
+            </p>
+          </div>
+          <div className="space-y-1 text-slate-300">
+            <p className="font-medium text-rose-300">Asla paylaşılmayanlar</p>
+            <p className="text-[11px] leading-relaxed text-slate-400">
+              Kişisel dosyalar, kullanıcı/bilgisayar adı, IP adresi, konum bilgisi,
+              çalışan uygulamalar ve kullanım geçmişi.
+            </p>
+          </div>
+        </div>
+
         {consentMessage && <p className="text-xs text-sky-300">{consentMessage}</p>}
       </GlassCard>
 
