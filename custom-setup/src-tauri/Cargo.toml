@@ -1,6 +1,6 @@
 [package]
 name = "optima-setup"
-version = "1.0.0"
+version = "1.0.2"
 description = "Optima özel kurulum sihirbazı (Optima-Setup.exe)"
 authors = ["Optima Contributors"]
 edition = "2021"

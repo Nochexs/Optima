@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 import type { AppUpdateRecord, UpdateCheckResult, UpdateMode } from '../types';
 
-export const CURRENT_APP_VERSION = '1.0.0';
+export const CURRENT_APP_VERSION = '1.0.2';
 
 /** Tauri çalışma ortamında olup olmadığını kontrol eder */
 function isTauriRuntime(): boolean {
