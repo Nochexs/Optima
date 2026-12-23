@@ -1,0 +1,23 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+build/
+Release/
+src-tauri/target/
+custom-setup/node_modules/
+custom-setup/dist/
+custom-setup/src-tauri/target/
+
+# Ortam değişkenleri (gizli tutulur)
+.env
+.env.local
+.env.*.local
+custom-setup/.env
+custom-setup/.env.local
+
+# Editör ve sistem dosyaları
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.log

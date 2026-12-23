@@ -1,0 +1,173 @@
+[
+  {
+    "id": "amd-r5-3600",
+    "brand": "AMD",
+    "name": "Ryzen 5 3600",
+    "normalizedName": "amd ryzen 5 3600",
+    "tier": "entry",
+    "score": 56,
+    "releaseYear": 2019
+  },
+  {
+    "id": "amd-r5-5600",
+    "brand": "AMD",
+    "name": "Ryzen 5 5600",
+    "normalizedName": "amd ryzen 5 5600",
+    "tier": "mid",
+    "score": 68,
+    "releaseYear": 2022
+  },
+  {
+    "id": "amd-r5-5600x",
+    "brand": "AMD",
+    "name": "Ryzen 5 5600X",
+    "normalizedName": "amd ryzen 5 5600x",
+    "tier": "mid",
+    "score": 70,
+    "releaseYear": 2020
+  },
+  {
+    "id": "amd-r7-5700x3d",
+    "brand": "AMD",
+    "name": "Ryzen 7 5700X3D",
+    "normalizedName": "amd ryzen 7 5700x3d",
+    "tier": "high",
+    "score": 82,
+    "releaseYear": 2024
+  },
+  {
+    "id": "amd-r7-5800x3d",
+    "brand": "AMD",
+    "name": "Ryzen 7 5800X3D",
+    "normalizedName": "amd ryzen 7 5800x3d",
+    "tier": "high",
+    "score": 85,
+    "releaseYear": 2022
+  },
+  {
+    "id": "amd-r5-7500f",
+    "brand": "AMD",
+    "name": "Ryzen 5 7500F",
+    "normalizedName": "amd ryzen 5 7500f",
+    "tier": "mid",
+    "score": 79,
+    "releaseYear": 2023
+  },
+  {
+    "id": "amd-r5-7600",
+    "brand": "AMD",
+    "name": "Ryzen 5 7600",
+    "normalizedName": "amd ryzen 5 7600",
+    "tier": "mid",
+    "score": 80,
+    "releaseYear": 2023
+  },
+  {
+    "id": "amd-r5-7600x",
+    "brand": "AMD",
+    "name": "Ryzen 5 7600X",
+    "normalizedName": "amd ryzen 5 7600x",
+    "tier": "mid",
+    "score": 82,
+    "releaseYear": 2022
+  },
+  {
+    "id": "amd-r7-7700x",
+    "brand": "AMD",
+    "name": "Ryzen 7 7700X",
+    "normalizedName": "amd ryzen 7 7700x",
+    "tier": "high",
+    "score": 86,
+    "releaseYear": 2022
+  },
+  {
+    "id": "amd-r7-7800x3d",
+    "brand": "AMD",
+    "name": "Ryzen 7 7800X3D",
+    "normalizedName": "amd ryzen 7 7800x3d",
+    "tier": "enthusiast",
+    "score": 96,
+    "releaseYear": 2023
+  },
+  {
+    "id": "amd-r7-9800x3d",
+    "brand": "AMD",
+    "name": "Ryzen 7 9800X3D",
+    "normalizedName": "amd ryzen 7 9800x3d",
+    "tier": "enthusiast",
+    "score": 99,
+    "releaseYear": 2024
+  },
+  {
+    "id": "amd-r9-7950x3d",
+    "brand": "AMD",
+    "name": "Ryzen 9 7950X3D",
+    "normalizedName": "amd ryzen 9 7950x3d",
+    "tier": "enthusiast",
+    "score": 97,
+    "releaseYear": 2023
+  },
+  {
+    "id": "intel-i5-12400f",
+    "brand": "Intel",
+    "name": "Core i5-12400F",
+    "normalizedName": "intel core i5-12400f",
+    "tier": "mid",
+    "score": 66,
+    "releaseYear": 2022
+  },
+  {
+    "id": "intel-i5-13400f",
+    "brand": "Intel",
+    "name": "Core i5-13400F",
+    "normalizedName": "intel core i5-13400f",
+    "tier": "mid",
+    "score": 73,
+    "releaseYear": 2023
+  },
+  {
+    "id": "intel-i5-13600kf",
+    "brand": "Intel",
+    "name": "Core i5-13600KF",
+    "normalizedName": "intel core i5-13600kf",
+    "tier": "high",
+    "score": 84,
+    "releaseYear": 2022
+  },
+  {
+    "id": "intel-i5-14600k",
+    "brand": "Intel",
+    "name": "Core i5-14600K",
+    "normalizedName": "intel core i5-14600k",
+    "tier": "high",
+    "score": 86,
+    "releaseYear": 2023
+  },
+  {
+    "id": "intel-i7-13700k",
+    "brand": "Intel",
+    "name": "Core i7-13700K",
+    "normalizedName": "intel core i7-13700k",
+    "tier": "high",
+    "score": 89,
+    "releaseYear": 2022
+  },
+  {
+    "id": "intel-i7-14700k",
+    "brand": "Intel",
+    "name": "Core i7-14700K",
+    "normalizedName": "intel core i7-14700k",
+    "tier": "high",
+    "score": 91,
+    "releaseYear": 2023
+  },
+  {
+    "id": "intel-i9-14900k",
+    "brand": "Intel",
+    "name": "Core i9-14900K",
+    "normalizedName": "intel core i9-14900k",
+    "tier": "enthusiast",
+    "score": 95,
+    "releaseYear": 2023
+  }
+]
