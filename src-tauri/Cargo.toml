@@ -1,6 +1,6 @@
 [package]
 name = "optima"
-version = "1.0.2"
+version = "1.0.0"
 description = "Hafif ve açık kaynaklı Windows sistem analiz aracı"
 authors = ["Optima Contributors"]
 edition = "2021"

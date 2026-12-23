@@ -37,11 +37,11 @@ PowerShell üzerinden indirdiğiniz dosyanın özetini doğrulayabilirsiniz:
 Get-FileHash Optima.exe -Algorithm SHA256
 ```
 
-### Güncel `v1.0.2` Dosya Özeti & VirusTotal
+### Güncel `v1.0.0` Dosya Özeti & VirusTotal
 
 | Dosya | Boyut | SHA-256 | VirusTotal |
 | --- | --- | --- | --- |
-| `Optima.exe` | 10.77 MB | `5815CB54EB56E8BEF58C0E3C583393651295759F3B07A19F80A012F818D4B8B4` | [Hash ile Sorgula](https://www.virustotal.com/gui/file/5815CB54EB56E8BEF58C0E3C583393651295759F3B07A19F80A012F818D4B8B4) |
+| `Optima.exe` | 10.77 MB | `F4C1A0C896DBAEBE10D0F425200F38D0E31D64B31CBF7C9DD5F8CE83972E80BD` | [Hash ile Sorgula](https://www.virustotal.com/gui/file/F4C1A0C896DBAEBE10D0F425200F38D0E31D64B31CBF7C9DD5F8CE83972E80BD) |
 
 ---
 
