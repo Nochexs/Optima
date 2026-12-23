@@ -83,60 +83,7 @@ CREATE POLICY "telemetry_anon_update"
   USING (false)
   WITH CHECK (length(trim(device_id)) > 0);
 
--- 3. Eksik donanım bildirimleri tablosu (doğrudan erişim kapalı)
-CREATE TABLE IF NOT EXISTS public.missing_hardware (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  hw_type TEXT NOT NULL CHECK (hw_type IN ('cpu', 'gpu')),
-  raw_name TEXT NOT NULL,
-  normalized_name TEXT NOT NULL,
-  report_count INTEGER NOT NULL DEFAULT 1 CHECK (report_count >= 1),
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'added', 'ignored')),
-  first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CONSTRAINT missing_hardware_unique_hw UNIQUE (hw_type, normalized_name)
-);
-
-ALTER TABLE public.missing_hardware ENABLE ROW LEVEL SECURITY;
-
-REVOKE ALL ON public.missing_hardware FROM anon, authenticated;
-
--- 4. Eksik donanım bildirme RPC fonksiyonu (SECURITY DEFINER)
-CREATE OR REPLACE FUNCTION public.report_missing_hardware(
-  p_hw_type TEXT,
-  p_raw_name TEXT,
-  p_normalized_name TEXT
-)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_hw_type TEXT := lower(trim(p_hw_type));
-  v_raw_name TEXT := trim(p_raw_name);
-  v_normalized_name TEXT := lower(trim(p_normalized_name));
-BEGIN
-  IF v_hw_type NOT IN ('cpu', 'gpu') THEN
-    RAISE EXCEPTION 'Gecersiz donanim turu: %. Yalnizca cpu veya gpu kabul edilir.', p_hw_type;
-  END IF;
-
-  IF v_raw_name = '' OR v_normalized_name = '' THEN
-    RAISE EXCEPTION 'Donanim adi bos olamaz.';
-  END IF;
-
-  INSERT INTO public.missing_hardware (hw_type, raw_name, normalized_name)
-  VALUES (v_hw_type, v_raw_name, v_normalized_name)
-  ON CONFLICT (hw_type, normalized_name)
-  DO UPDATE SET
-    report_count = public.missing_hardware.report_count + 1,
-    last_seen_at = now();
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.report_missing_hardware(TEXT, TEXT, TEXT) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.report_missing_hardware(TEXT, TEXT, TEXT) TO anon, authenticated;
-
--- 5. Anonim telemetri UPSERT RPC fonksiyonu (SELECT kapalı kalırken güvenli UPSERT)
+-- 3. Anonim telemetri UPSERT RPC fonksiyonu (SELECT kapalı kalırken güvenli UPSERT)
 CREATE OR REPLACE FUNCTION public.submit_telemetry(
   p_device_id TEXT,
   p_os_version TEXT,
@@ -259,6 +206,7 @@ GRANT EXECUTE ON FUNCTION public.delete_telemetry(TEXT) TO anon, authenticated;
 CREATE TABLE IF NOT EXISTS public.app_hotfixes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   version TEXT NOT NULL,
+  build_number INTEGER NOT NULL DEFAULT 1,
   build_hash TEXT,
   title_tr TEXT NOT NULL,
   title_en TEXT NOT NULL,

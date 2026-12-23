@@ -10,6 +10,7 @@ import type {
 } from '../types';
 
 export const CURRENT_APP_VERSION = '1.0.0';
+export const CURRENT_BUILD_NUMBER = 1;
 
 /** Tauri çalışma ortamında olup olmadığını kontrol eder */
 function isTauriRuntime(): boolean {
@@ -126,44 +127,32 @@ export async function checkForUpdates(
   let isHotfix = false;
   let hotfixRecord: AppHotfixRecord | null = null;
 
-  // Sürüm numarası aynıysa ayrı app_hotfixes tablosundan + GitHub digest ile ufak derleme kontrolü yap
-  if (
-    mode === 'none' &&
-    compareVersions(latest.version, currentVersion) === 0 &&
-    isTauriRuntime()
-  ) {
+  // Sürüm numarası aynıysa app_hotfixes tablosundaki build_number ile sade ve kesin kontrol yap
+  if (mode === 'none' && compareVersions(latest.version, currentVersion) === 0) {
     try {
-      const [{ data: hfData }, localHash] = await Promise.all([
-        supabase
-          .from('app_hotfixes')
-          .select(
-            'id, version, build_hash, title_tr, title_en, notes_tr, notes_en, download_url, created_at',
-          )
-          .eq('version', currentVersion)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        invoke<string>('get_current_exe_sha256'),
-      ]);
+      const { data: hfData } = await supabase
+        .from('app_hotfixes')
+        .select(
+          'id, version, build_number, build_hash, title_tr, title_en, notes_tr, notes_en, download_url, created_at',
+        )
+        .eq('version', currentVersion)
+        .order('build_number', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
       hotfixRecord = (hfData as AppHotfixRecord | null) ?? null;
+      const remoteBuild =
+        typeof hotfixRecord?.build_number === 'number'
+          ? hotfixRecord.build_number
+          : 0;
 
-      const remoteHash = hotfixRecord?.build_hash?.trim()
-        ? hotfixRecord.build_hash.trim()
-        : await invoke<string | null>('get_remote_exe_sha256', {
-            downloadUrl: hotfixRecord?.download_url || latest.download_url,
-          });
-
-      if (
-        remoteHash &&
-        localHash &&
-        remoteHash.toLowerCase() !== localHash.toLowerCase()
-      ) {
+      if (remoteBuild > CURRENT_BUILD_NUMBER) {
         mode = 'upgrade';
         isHotfix = true;
       }
     } catch {
-      // Hash kontrolü başarısız olursa mevcut davranışı koru (kilitleme)
+      // Hotfix sorgusu başarısız olursa uygulamayı kilitlemeden devam et
     }
   }
 

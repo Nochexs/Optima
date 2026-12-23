@@ -154,6 +154,7 @@ export interface UpdateProgressPayload {
 export interface AppHotfixRecord {
   id: string;
   version: string;
+  build_number?: number | null;
   build_hash: string | null;
   title_tr: string;
   title_en: string;

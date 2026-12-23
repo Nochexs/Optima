@@ -16,7 +16,6 @@ import { Health } from './pages/Health';
 import { Settings } from './pages/Settings';
 import { Upgrades } from './pages/Upgrades';
 import {
-  checkAndReportMissingHardware,
   deleteTelemetry,
   fetchSystemSnapshot,
   sendTelemetry,
@@ -151,13 +150,8 @@ export default function App() {
         if (isFirstRun || loadedProfile.consent === null) {
           setShowConsent(true);
         } else if (loadedProfile.consent === true) {
-          // Onay önceden verilmişse güncel monitör/sistem özetini ve eksik donanım kontrolünü arka planda işle
+          // Onay önceden verilmişse güncel monitör/sistem özetini arka planda işle
           void sendTelemetry(initialSnap, loadedProfile.device_id);
-          void checkAndReportMissingHardware(initialSnap, loadedProfile).then(
-            (updated) => {
-              if (active) setProfile(updated);
-            },
-          );
         }
       } finally {
         if (active) setBooting(false);
@@ -216,8 +210,6 @@ export default function App() {
       setShowConsent(false);
 
       await sendTelemetry(snapshot, nextProfile.device_id);
-      const afterReport = await checkAndReportMissingHardware(snapshot, nextProfile);
-      setProfile(afterReport);
     } finally {
       setSavingConsent(false);
     }
@@ -294,8 +286,6 @@ export default function App() {
       } else {
         setConsentMessage(t.settings.sendAnonError(res.error ?? ''));
       }
-      const afterReport = await checkAndReportMissingHardware(snapshot, nextProfile);
-      setProfile(afterReport);
     } else {
       setConsentMessage(t.settings.deletingAnon);
       const delRes = await deleteTelemetry(nextProfile.device_id);

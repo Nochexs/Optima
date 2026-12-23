@@ -3,7 +3,6 @@ import defaultCpuCatalog from '../data/cpus.json';
 import defaultGpuCatalog from '../data/gpus.json';
 import defaultMonitorCatalog from '../data/monitors.json';
 import defaultRamCatalog from '../data/rams.json';
-import { addReportedHardware } from './storageService';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 import { getCurrentAppVersion } from './updateService';
 import type {
@@ -15,7 +14,6 @@ import type {
   SystemSnapshot,
   TelemetryPayload,
   TempUnit,
-  UserProfile,
 } from '../types';
 
 const HARDWARE_CACHE_KEY = 'optima_hardware_db_cache_v5';
@@ -362,72 +360,6 @@ export function findCatalogMatch(
     .sort((a, b) => a.itemNorm.length - b.itemNorm.length);
 
   return reverse[0]?.item ?? null;
-}
-
-/** Katalogda bulunmayan CPU/GPU bilgisini RPC ile Supabase'e bildirir */
-export async function reportMissingHardware(
-  hwType: HardwareType,
-  rawName: string,
-): Promise<{ ok: boolean; normalizedName: string; error?: string }> {
-  const normalizedName = normalizeHardwareName(rawName);
-
-  if (!isSupabaseConfigured()) {
-    return {
-      ok: false,
-      normalizedName,
-      error: 'Sunucu bağlantısı yapılandırılmadı.',
-    };
-  }
-
-  if (!rawName.trim() || !normalizedName || normalizedName.includes('bilinmeyen')) {
-    return { ok: false, normalizedName, error: 'Geçersiz donanım adı.' };
-  }
-
-  const { error } = await supabase.rpc('report_missing_hardware', {
-    p_hw_type: hwType,
-    p_raw_name: rawName.trim(),
-    p_normalized_name: normalizedName,
-  });
-
-  if (error) return { ok: false, normalizedName, error: error.message };
-  return { ok: true, normalizedName };
-}
-
-/**
- * Mevcut sistemdeki CPU ve GPU'yu yerel katalogla karşılaştırır.
- * Listede yoksa, consent === true ise ve user.json.reported_hardware içinde henüz yoksa
- * Supabase RPC'yi çağırır ve başarılı olunca user.json'ı günceller.
- */
-export async function checkAndReportMissingHardware(
-  snapshot: SystemSnapshot,
-  profile: UserProfile,
-): Promise<UserProfile> {
-  if (profile.consent !== true || !isSupabaseConfigured()) {
-    return profile;
-  }
-
-  let updatedProfile = profile;
-  const targets: Array<{ type: HardwareType; rawName: string }> = [
-    { type: 'cpu', rawName: snapshot.cpuName },
-    { type: 'gpu', rawName: snapshot.gpuName },
-  ];
-
-  for (const target of targets) {
-    const normalized = normalizeHardwareName(target.rawName);
-    if (!normalized || normalized.includes('bilinmeyen')) continue;
-
-    const existsInCatalog = findCatalogMatch(target.type, target.rawName) !== null;
-    if (existsInCatalog) continue;
-
-    if (updatedProfile.reported_hardware.includes(normalized)) continue;
-
-    const result = await reportMissingHardware(target.type, target.rawName);
-    if (result.ok) {
-      updatedProfile = await addReportedHardware(result.normalizedName);
-    }
-  }
-
-  return updatedProfile;
 }
 
 /**

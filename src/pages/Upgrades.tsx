@@ -20,12 +20,10 @@ import {
   getHardwareCatalog,
   getMonitorCatalog,
   getRamCatalog,
-  reportMissingHardware,
 } from '../services/hardwareService';
 import type {
   CardDensity,
   HardwareCatalogItem,
-  HardwareType,
   SystemSnapshot,
 } from '../types';
 
@@ -122,7 +120,6 @@ export function Upgrades({
   t,
 }: UpgradesProps) {
   const isCompact = cardDensity === 'compact';
-  const [reportStatus, setReportStatus] = useState<string>('');
   const [compareMode, setCompareMode] = useState<CompareMode>('gpu');
   const [brandFilter, setBrandFilter] = useState<string>('ALL');
   const [tierFilter, setTierFilter] = useState<TierFilter>('ALL');
@@ -332,16 +329,6 @@ export function Upgrades({
   };
 
   const needsRamUpgrade = snapshot.ramTotalGb > 0 && snapshot.ramTotalGb < 16;
-
-  const handleReport = async (type: HardwareType, rawName: string) => {
-    setReportStatus(t.upgrades.sending);
-    const res = await reportMissingHardware(type, rawName);
-    setReportStatus(
-      res.ok
-        ? t.upgrades.reportSent(type.toUpperCase())
-        : t.upgrades.reportError(res.error ?? ''),
-    );
-  };
 
   const renderSuggestionList = (
     items: HardwareCatalogItem[],
@@ -1203,13 +1190,7 @@ export function Upgrades({
               {t.upgrades.scoreLabel}: {cpuMatch.score} / 100 · {cpuMatch.tier}
             </p>
           ) : (
-            <button
-              type="button"
-              onClick={() => void handleReport('cpu', snapshot.cpuName)}
-              className="mt-3 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10"
-            >
-              {t.upgrades.reportMissingCpu}
-            </button>
+            <p className="mt-2 text-xs text-slate-500">{t.dashboard.unmatched}</p>
           )}
         </GlassCard>
 
@@ -1224,18 +1205,10 @@ export function Upgrades({
               {t.upgrades.scoreLabel}: {gpuMatch.score} / 100 · {gpuMatch.tier}
             </p>
           ) : (
-            <button
-              type="button"
-              onClick={() => void handleReport('gpu', snapshot.gpuName)}
-              className="mt-3 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10"
-            >
-              {t.upgrades.reportMissingGpu}
-            </button>
+            <p className="mt-2 text-xs text-slate-500">{t.dashboard.unmatched}</p>
           )}
         </GlassCard>
       </div>
-
-      {reportStatus && <p className="text-xs text-sky-300">{reportStatus}</p>}
 
       {/* 4. Önerilen Yükseltmeler */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
