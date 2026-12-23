@@ -22,214 +22,67 @@ export interface GpuBenchResult {
 }
 
 interface GpuBenchmarkSceneProps {
-  /** Yüksek donanımlarda ağır aşamada daha yüksek piksel/adım yükü uygulanır */
+  /** Harici GPU varsa daha yoğun 3D geometri ve gölge çözünürlüğü kullanılır */
   highLoad: boolean;
   onProgress?: (pct: number) => void;
   onComplete: (result: GpuBenchResult) => void;
   onError?: (err: string) => void;
 }
 
-const STRESS_VERT = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }
-`;
-
-// Harici (dedicated) GPU'lar için tam yük 6 oktav FBM + 140 adım shader; dahili GPU'lar için 4 oktav + 96 adım
-function buildStressFrag(useHeavyShader: boolean): string {
-  const octaves = useHeavyShader ? 6 : 4;
-  const maxSteps = useHeavyShader ? 140 : 96;
-  return /* glsl */ `
-  precision highp float;
-  varying vec2 vUv;
-  uniform float uTime;
-  uniform vec2 uRes;
-  uniform float uSteps;
-  uniform float uIntensity;
-  uniform float uSamples;
-
-  float hash(vec3 p) {
-    p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
-    p *= 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-
-  float noise(vec3 x) {
-    vec3 i = floor(x);
-    vec3 f = fract(x);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
-          mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
-          mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z
-    );
-  }
-
-  float fbm(vec3 p) {
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < ${octaves}; i++) {
-      v += a * noise(p);
-      p = p * 2.03 + vec3(1.7, 9.2, 3.1);
-      a *= 0.5;
-    }
-    return v;
-  }
-
-  float map(vec3 p) {
-    vec3 q = p;
-    float angle = uTime * 0.55;
-    float ca = cos(angle), sa = sin(angle);
-    q.xz = mat2(ca, -sa, sa, ca) * q.xz;
-    float d1 = length(q) - 1.35 + fbm(q * 1.45 + uTime * 0.4) * 0.55;
-    float d2 = length(vec2(length(q.xz) - 2.6, q.y + sin(uTime + atan(q.z, q.x) * 3.0) * 0.35)) - 0.32;
-    return min(d1, d2);
-  }
-
-  vec3 calcNormal(vec3 p) {
-    vec2 e = vec2(0.003, 0.0);
-    return normalize(vec3(
-      map(p + e.xyy) - map(p - e.xyy),
-      map(p + e.yxy) - map(p - e.yxy),
-      map(p + e.yyx) - map(p - e.yyx)
-    ));
-  }
-
-  vec3 renderSample(vec2 uv) {
-    vec3 ro = vec3(sin(uTime * 0.35) * 1.2, 0.6 + cos(uTime * 0.25) * 0.4, 5.4);
-    vec3 rd = normalize(vec3(uv, -1.6));
-
-    float t = 0.0;
-    float hit = 0.0;
-    int maxSteps = int(uSteps);
-    for (int i = 0; i < ${maxSteps}; i++) {
-      if (i >= maxSteps) break;
-      vec3 p = ro + rd * t;
-      float d = map(p);
-      if (d < 0.0025) { hit = 1.0; break; }
-      t += max(d * 0.68, 0.015);
-      if (t > 14.0) break;
-    }
-
-    vec3 col = vec3(0.028, 0.036, 0.052) + 0.04 * vec3(uv.y * 0.5 + 0.5);
-    if (hit > 0.5) {
-      vec3 p = ro + rd * t;
-      vec3 n = calcNormal(p);
-      vec3 l1 = normalize(vec3(0.7, 0.9, 0.8));
-      vec3 l2 = normalize(vec3(-0.8, 0.3, -0.5));
-      float diff1 = max(dot(n, l1), 0.0);
-      float diff2 = max(dot(n, l2), 0.0);
-      vec3 h1 = normalize(l1 - rd);
-      float spec1 = pow(max(dot(n, h1), 0.0), 64.0);
-      float fresnel = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
-      float tex = fbm(p * 2.4 - uTime * 0.2);
-
-      // Aşamaya göre hafif -> standart -> ağır renk geçişi
-      vec3 tint = mix(vec3(0.18, 0.82, 0.58), vec3(0.22, 0.62, 0.98), clamp(uIntensity * 2.0, 0.0, 1.0));
-      tint = mix(tint, vec3(0.98, 0.58, 0.22), clamp((uIntensity - 0.5) * 2.0, 0.0, 1.0));
-
-      vec3 baseCol = mix(tint, vec3(0.48, 0.36, 0.98), tex);
-      col = baseCol * (0.18 + diff1 * 0.95)
-          + vec3(0.22, 0.85, 0.65) * diff2 * 0.45
-          + vec3(0.85, 0.95, 1.0) * spec1 * 1.25
-          + tint * fresnel * 0.78;
-    }
-
-    return col;
-  }
-
-  void main() {
-    float aspect = uRes.x / max(uRes.y, 1.0);
-    vec2 px = 1.0 / max(uRes, vec2(1.0));
-    vec3 col = vec3(0.0);
-
-    // Rotated-grid SSAA (1x / 2x / 4x): pikselleşmeyi temizler ve GPU yükünü artırır
-    int s = int(uSamples);
-    if (s <= 1) {
-      vec2 uv = vUv * 2.0 - 1.0;
-      uv.x *= aspect;
-      col = renderSample(uv);
-    } else if (s == 2) {
-      vec2 o1 = vec2(-0.25, -0.25) * px;
-      vec2 o2 = vec2(0.25, 0.25) * px;
-      vec2 uv1 = (vUv + o1) * 2.0 - 1.0; uv1.x *= aspect;
-      vec2 uv2 = (vUv + o2) * 2.0 - 1.0; uv2.x *= aspect;
-      col = (renderSample(uv1) + renderSample(uv2)) * 0.5;
-    } else {
-      vec2 o1 = vec2(-0.375, -0.125) * px;
-      vec2 o2 = vec2(0.125, -0.375) * px;
-      vec2 o3 = vec2(0.375, 0.125) * px;
-      vec2 o4 = vec2(-0.125, 0.375) * px;
-      vec2 uv1 = (vUv + o1) * 2.0 - 1.0; uv1.x *= aspect;
-      vec2 uv2 = (vUv + o2) * 2.0 - 1.0; uv2.x *= aspect;
-      vec2 uv3 = (vUv + o3) * 2.0 - 1.0; uv3.x *= aspect;
-      vec2 uv4 = (vUv + o4) * 2.0 - 1.0; uv4.x *= aspect;
-      col = (renderSample(uv1) + renderSample(uv2) + renderSample(uv3) + renderSample(uv4)) * 0.25;
-    }
-
-    col = col / (col + vec3(1.0));
-    col = pow(col, vec3(1.0 / 2.2));
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
-}
-
 interface StageConfig {
   id: 'light' | 'standard' | 'heavy';
   label: string;
-  steps: number;
-  samples: number;
+  instances: number;
   pixelScale: number;
+  passes: number;
   durationMs: number;
   weight: number;
   refFps: number;
-  intensity: number;
+  accent: string;
 }
 
-function buildStages(highLoad: boolean): StageConfig[] {
+function buildStages(useHeavy: boolean): StageConfig[] {
   return [
     {
       id: 'light',
       label: '1/3 Hafif',
-      steps: 44,
-      samples: 1,
+      instances: useHeavy ? 500 : 280,
       pixelScale: 1.0,
+      passes: 1,
       durationMs: 2200,
       weight: 0.2,
-      refFps: 1400,
-      intensity: 0.0,
+      refFps: useHeavy ? 320 : 180,
+      accent: '#34d399',
     },
     {
       id: 'standard',
       label: '2/3 Standart',
-      steps: highLoad ? 72 : 60,
-      samples: 2,
-      pixelScale: highLoad ? 1.25 : 1.15,
+      instances: useHeavy ? 1200 : 650,
+      pixelScale: useHeavy ? 1.25 : 1.15,
+      passes: useHeavy ? 2 : 1,
       durationMs: 2500,
       weight: 0.3,
-      refFps: highLoad ? 900 : 650,
-      intensity: 0.5,
+      refFps: useHeavy ? 200 : 110,
+      accent: '#38bdf8',
     },
     {
       id: 'heavy',
       label: '3/3 Ağır',
-      steps: highLoad ? 96 : 76,
-      samples: 2,
-      pixelScale: highLoad ? 1.5 : 1.25,
+      instances: useHeavy ? 2200 : 1100,
+      pixelScale: useHeavy ? 1.65 : 1.25,
+      passes: useHeavy ? 3 : 2,
       durationMs: 3000,
       weight: 0.5,
-      refFps: highLoad ? 600 : 420,
-      intensity: 1.0,
+      refFps: useHeavy ? 120 : 65,
+      accent: '#fb923c',
     },
   ];
 }
 
 /**
- * Three.js WebGL ile sırasıyla Hafif -> Standart -> Ağır aşamalarını çalıştıran,
- * V-Sync dışı gerçek GPU stres benchmark sahnesi.
+ * Three.js gerçek zamanlı 3D PBR + Gölge GPU benchmark sahnesi.
+ * Dev raymarch/FBM döngüsü yerine gerçek donanım rasterizasyonu (InstancedMesh) kullandığı için
+ * hem masaüstü hem laptop sürücülerinde d3dcompiler takılması olmadan anında (<50ms) başlar.
  */
 export function GpuBenchmarkScene({
   highLoad,
@@ -248,7 +101,7 @@ export function GpuBenchmarkScene({
   const [hud, setHud] = useState({
     stageId: 'light' as 'light' | 'standard' | 'heavy',
     stageLabel: '1/3 Hafif',
-    steps: 44,
+    instances: 0,
     fps: 0,
     ms: 0,
     pct: 0,
@@ -271,7 +124,6 @@ export function GpuBenchmarkScene({
     }
 
     const gl = renderer.getContext();
-    // WebGL'in gerçekte kullandığı GPU adını (Harici vs Dahili) oku
     let rendererName: string | null = null;
     try {
       const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -294,59 +146,132 @@ export function GpuBenchmarkScene({
       /uhd|iris|intel\(r\) hd|intel\(r\) graphics|radeon\(tm\) graphics|vega/i.test(
         rendererName,
       );
-    // Harici GPU varsa 6 oktav + 140 adım ağır shader; yoksa (yalnızca dahili) 4 oktav + 96 adım güvenli shader
-    const useHeavyShader = highLoad && !isRenderedIgpu;
-
-    const stages = buildStages(useHeavyShader);
+    const useHeavy = highLoad && !isRenderedIgpu;
+    const stages = buildStages(useHeavy);
     const totalDurationMs = stages.reduce((acc, s) => acc + s.durationMs, 0);
 
     const applyStageResolution = (stage: StageConfig) => {
       const w = Math.max(container.clientWidth, 320);
       const h = Math.max(container.clientHeight, 260);
-      renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, stage.pixelScale), 2.5));
+      renderer.setPixelRatio(
+        Math.min(Math.max(window.devicePixelRatio || 1, stage.pixelScale), 2.0),
+      );
       renderer.setSize(w, h);
     };
 
-    applyStageResolution(stages[0]);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
     renderer.domElement.style.imageRendering = 'auto';
+    applyStageResolution(stages[0]);
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    const drawBufSize = new THREE.Vector2();
-    renderer.getDrawingBufferSize(drawBufSize);
-
     const scene = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const shaderGeo = new THREE.PlaneGeometry(2, 2);
-    const shaderMat = new THREE.ShaderMaterial({
-      vertexShader: STRESS_VERT,
-      fragmentShader: buildStressFrag(useHeavyShader),
-      uniforms: {
-        uTime: { value: 0 },
-        uRes: { value: new THREE.Vector2(drawBufSize.x, drawBufSize.y) },
-        uSteps: { value: stages[0].steps },
-        uIntensity: { value: stages[0].intensity },
-        uSamples: { value: stages[0].samples },
-      },
-      depthTest: false,
-      depthWrite: false,
-    });
-    scene.add(new THREE.Mesh(shaderGeo, shaderMat));
+    scene.background = new THREE.Color('#07090d');
+    scene.fog = new THREE.FogExp2('#07090d', 0.032);
 
+    const w0 = Math.max(container.clientWidth, 320);
+    const h0 = Math.max(container.clientHeight, 260);
+    const camera = new THREE.PerspectiveCamera(46, w0 / h0, 0.1, 140);
+    camera.position.set(0, 6.0, 17.5);
+    camera.lookAt(0, 0, 0);
+
+    // İnce referans zemin ızgarası
+    const grid = new THREE.GridHelper(40, 40, '#1e293b', '#0f172a');
+    grid.position.y = -4.2;
+    scene.add(grid);
+
+    // Işıklandırma (PBR shader + dinamik gölge)
+    const ambient = new THREE.AmbientLight('#94a3b8', 0.45);
+    scene.add(ambient);
+
+    const keyLight = new THREE.DirectionalLight('#38bdf8', 2.8);
+    keyLight.position.set(10, 14, 12);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = useHeavy ? 2048 : 1024;
+    keyLight.shadow.mapSize.height = useHeavy ? 2048 : 1024;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight('#818cf8', 55, 45);
+    rimLight.position.set(-10, 5, -6);
+    scene.add(rimLight);
+
+    const accentLight = new THREE.PointLight('#34d399', 42, 42);
+    accentLight.position.set(8, -2, 8);
+    scene.add(accentLight);
+
+    // Merkez çekirdek halkalar
+    const ringGeo = new THREE.TorusGeometry(2.4, 0.07, 16, 96);
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: '#34d399',
+      metalness: 0.9,
+      roughness: 0.14,
+      emissive: '#10b981',
+      emissiveIntensity: 0.4,
+    });
+    const ringA = new THREE.Mesh(ringGeo, ringMat);
+    const ringB = new THREE.Mesh(ringGeo, ringMat);
+    ringB.rotation.x = Math.PI / 2.2;
+    scene.add(ringA, ringB);
+
+    // Maksimum örnek sayısıyla tek InstancedMesh (count aşamaya göre anlık değişir)
+    const maxCount = stages[stages.length - 1].instances;
+    const geometry = new THREE.IcosahedronGeometry(0.36, useHeavy ? 2 : 1);
+    const material = new THREE.MeshStandardMaterial({
+      color: '#cbd5e1',
+      metalness: 0.78,
+      roughness: 0.22,
+    });
+
+    const mesh = new THREE.InstancedMesh(geometry, material, maxCount);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.count = stages[0].instances;
+
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    const baseData: Array<{ radius: number; angle: number; y: number; speed: number }> = [];
+
+    for (let i = 0; i < maxCount; i++) {
+      const layer = i / maxCount;
+      const radius = 3.0 + layer * 10.0;
+      const angle = i * 2.39996;
+      const y = Math.sin(layer * Math.PI * 5) * 2.9;
+      const speed = 0.55 + (1 - layer) * 1.25;
+      baseData.push({ radius, angle, y, speed });
+
+      dummy.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+
+      color.setHSL(0.5 + layer * 0.28, 0.72, 0.58);
+      mesh.setColorAt(i, color);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    scene.add(mesh);
+
+    const triPerInstance = geometry.index
+      ? geometry.index.count / 3
+      : geometry.attributes.position.count / 3;
+
+    const syncPixel = new Uint8Array(4);
     let stageIdx = 0;
     let stageStart = performance.now();
     const globalStart = stageStart;
     let lastUiUpdate = stageStart;
     let stageTimesMs: number[] = [];
     const results: GpuStageMetrics[] = [];
-    let lastPixels = Math.round(drawBufSize.x * drawBufSize.y);
 
     const handleResize = () => {
       if (!container) return;
+      const w = Math.max(container.clientWidth, 320);
+      const h = Math.max(container.clientHeight, 260);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
       applyStageResolution(stages[Math.min(stageIdx, stages.length - 1)]);
-      renderer.getDrawingBufferSize(drawBufSize);
-      shaderMat.uniforms.uRes.value.set(drawBufSize.x, drawBufSize.y);
-      lastPixels = Math.round(drawBufSize.x * drawBufSize.y);
     };
     window.addEventListener('resize', handleResize);
 
@@ -376,15 +301,9 @@ export function GpuBenchmarkScene({
       };
     };
 
-    // Aşamaya göre UI'ı kilitlemeden GPU'yu aktif besleyecek güvenli çizim sayısı
-    const passesForStage = (id: StageConfig['id']) =>
-      id === 'heavy' ? 2 : 1;
-    const syncPixel = new Uint8Array(4);
-
     let rafId = 0;
     let disposed = false;
 
-    // WebGL bağlamı kaybolursa (laptop Optimus / TDR) sonsuza kadar %80'de takılmasın
     const handleContextLost = (e: Event) => {
       e.preventDefault();
       if (disposed) return;
@@ -399,21 +318,21 @@ export function GpuBenchmarkScene({
       if (disposed) return;
       disposed = true;
       window.cancelAnimationFrame(rafId);
-      const fallbackRes = finalizeStage(stages[Math.min(stageIdx, stages.length - 1)]);
+      const curStage = stages[Math.min(stageIdx, stages.length - 1)];
+      const fallbackRes = finalizeStage(curStage);
       results.push(fallbackRes);
       onCompleteRef.current({
         avgFps: fallbackRes.avgFps,
         low1Fps: fallbackRes.low1Fps,
         avgFrameMs: fallbackRes.avgFrameMs,
         score: fallbackRes.score,
-        triangles: lastPixels,
-        instances: stages[Math.min(stageIdx, stages.length - 1)].steps,
+        triangles: Math.round(triPerInstance * curStage.instances),
+        instances: curStage.instances,
         rendererName,
         stages: results,
       });
     }, totalDurationMs + 8000);
 
-    // İlk ilerleme bildirimi: bar hemen %80'in üzerine geçsin
     onProgressRef.current?.(2);
 
     const tick = () => {
@@ -424,16 +343,40 @@ export function GpuBenchmarkScene({
         const stage = stages[stageIdx];
         const stageElapsed = now - stageStart;
         const globalElapsed = now - globalStart;
+        const t = globalElapsed * 0.001;
 
-        const passes = passesForStage(stage.id);
+        ringA.rotation.y = t * 0.9;
+        ringA.rotation.z = t * 0.4;
+        ringB.rotation.y = -t * 0.7;
+        ringB.rotation.x = Math.PI / 2.2 + Math.sin(t * 0.55) * 0.28;
+
+        for (let i = 0; i < stage.instances; i++) {
+          const d = baseData[i];
+          const a = d.angle + t * d.speed;
+          const y = d.y + Math.sin(t * 1.9 + i * 0.12) * 0.4;
+          dummy.position.set(Math.cos(a) * d.radius, y, Math.sin(a) * d.radius);
+          dummy.rotation.set(t * 1.1 + i * 0.05, t * 1.4 + i * 0.03, 0);
+          const s = 0.72 + 0.3 * Math.sin(t * 2.5 + i * 0.08);
+          dummy.scale.setScalar(s);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(i, dummy.matrix);
+        }
+        mesh.instanceMatrix.needsUpdate = true;
+
+        camera.position.x = Math.sin(t * 0.4) * 5.2;
+        camera.position.y = 5.0 + Math.cos(t * 0.35) * 1.7;
+        camera.lookAt(0, 0, 0);
+
+        rimLight.position.x = Math.cos(t * 0.9) * 11;
+        rimLight.position.z = Math.sin(t * 0.9) * 11;
+
+        // V-Sync dışı gerçek GPU çizim süresi (1x1 readPixels senkronu)
         const rStart = performance.now();
-        for (let p = 0; p < passes; p++) {
-          shaderMat.uniforms.uTime.value = (globalElapsed + p * 7.3) * 0.001;
+        for (let p = 0; p < stage.passes; p++) {
           renderer.render(scene, camera);
         }
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncPixel);
-        const totalBatchMs = Math.max(performance.now() - rStart, 0.05);
-        const rMs = totalBatchMs / passes;
+        const rMs = Math.max(performance.now() - rStart, 0.05) / stage.passes;
 
         if (stageElapsed > 250) {
           stageTimesMs.push(rMs);
@@ -445,7 +388,7 @@ export function GpuBenchmarkScene({
           setHud({
             stageId: stage.id,
             stageLabel: stage.label,
-            steps: stage.steps,
+            instances: stage.instances,
             fps: Math.round(1000 / rMs),
             ms: Math.round(rMs * 10) / 10,
             pct,
@@ -473,13 +416,14 @@ export function GpuBenchmarkScene({
               ),
             );
             const heavyRes = results[results.length - 1];
+            const heavyStage = stages[stages.length - 1];
             onCompleteRef.current({
               avgFps: heavyRes.avgFps,
               low1Fps: heavyRes.low1Fps,
               avgFrameMs: heavyRes.avgFrameMs,
               score,
-              triangles: lastPixels,
-              instances: stages[stages.length - 1].steps,
+              triangles: Math.round(triPerInstance * heavyStage.instances),
+              instances: heavyStage.instances,
               rendererName,
               stages: results,
             });
@@ -489,13 +433,10 @@ export function GpuBenchmarkScene({
           const nextStage = stages[stageIdx];
           stageStart = performance.now();
           stageTimesMs = [];
+          mesh.count = nextStage.instances;
+          ringMat.color.set(nextStage.accent);
+          ringMat.emissive.set(nextStage.accent);
           applyStageResolution(nextStage);
-          renderer.getDrawingBufferSize(drawBufSize);
-          shaderMat.uniforms.uRes.value.set(drawBufSize.x, drawBufSize.y);
-          shaderMat.uniforms.uSteps.value = nextStage.steps;
-          shaderMat.uniforms.uIntensity.value = nextStage.intensity;
-          shaderMat.uniforms.uSamples.value = nextStage.samples;
-          lastPixels = Math.round(drawBufSize.x * drawBufSize.y);
         }
       } catch (err) {
         disposed = true;
@@ -515,8 +456,10 @@ export function GpuBenchmarkScene({
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       window.removeEventListener('resize', handleResize);
       window.cancelAnimationFrame(rafId);
-      shaderGeo.dispose();
-      shaderMat.dispose();
+      ringGeo.dispose();
+      ringMat.dispose();
+      geometry.dispose();
+      material.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -549,14 +492,14 @@ export function GpuBenchmarkScene({
     <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#07090d]">
       <div ref={containerRef} className="h-80 w-full" />
 
-      {/* Sol üst: aktif aşama (1/3 Hafif → 2/3 Standart → 3/3 Ağır) */}
+      {/* Sol üst: aktif aşama */}
       <div
         className={`pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm tabular-nums ${stagePillClass}`}
       >
         <span className={`h-1.5 w-1.5 animate-pulse rounded-full ${stageDotClass}`} />
         <span>{hud.stageLabel}</span>
         <span className="text-slate-500">·</span>
-        <span>{hud.steps} step</span>
+        <span>{hud.instances} obje</span>
       </div>
 
       {/* Sağ üst: limitsiz FPS + kare süresi */}

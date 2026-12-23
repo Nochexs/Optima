@@ -10,7 +10,7 @@ import type {
 } from '../types';
 
 export const CURRENT_APP_VERSION = '1.0.0';
-export const CURRENT_BUILD_NUMBER = 2;
+export const CURRENT_BUILD_NUMBER = 3;
 
 /** Tauri çalışma ortamında olup olmadığını kontrol eder */
 function isTauriRuntime(): boolean {
