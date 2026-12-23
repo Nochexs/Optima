@@ -30,6 +30,7 @@ export function createDefaultUserProfile(): UserProfile {
   return {
     device_id: generateDeviceId(),
     consent: null,
+    desktop_shortcut_prompted: false,
     reported_hardware: [],
     settings: { ...DEFAULT_USER_SETTINGS },
   };
@@ -48,6 +49,10 @@ function sanitizeUserProfile(raw: Partial<UserProfile> | null | undefined): User
         ? raw.device_id.trim()
         : fallback.device_id,
     consent: typeof raw.consent === 'boolean' ? raw.consent : null,
+    desktop_shortcut_prompted:
+      typeof raw.desktop_shortcut_prompted === 'boolean'
+        ? raw.desktop_shortcut_prompted
+        : false,
     reported_hardware: Array.isArray(raw.reported_hardware)
       ? raw.reported_hardware.filter((x): x is string => typeof x === 'string')
       : [],

@@ -51,6 +51,8 @@ pub fn run() {
             hardware::set_hardware_polling_interval,
             storage::read_user_file,
             storage::write_user_file,
+            storage::has_desktop_shortcut,
+            storage::create_desktop_shortcut,
             updater::get_app_version,
             updater::get_update_file_size,
             updater::download_and_run_update,

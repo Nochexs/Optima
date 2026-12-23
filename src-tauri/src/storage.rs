@@ -51,3 +51,39 @@ pub fn write_user_file(app: AppHandle, content: String) -> Result<(), String> {
 
     Ok(())
 }
+
+/// Masaüstünde Optima.lnk kısayolunun zaten mevcut olup olmadığını kontrol eder
+#[tauri::command]
+pub fn has_desktop_shortcut(app: AppHandle) -> bool {
+    app.path()
+        .desktop_dir()
+        .map(|d| d.join("Optima.lnk").exists())
+        .unwrap_or(false)
+}
+
+/// PowerShell kullanmadan saf Rust (mslnk) ile masaüstüne Optima.lnk kısayolu oluşturur
+#[tauri::command]
+pub fn create_desktop_shortcut(app: AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let desktop = app
+            .path()
+            .desktop_dir()
+            .map_err(|e| format!("Masaüstü yolu alınamadı: {e}"))?;
+        let shortcut_path = desktop.join("Optima.lnk");
+        let exe_path = std::env::current_exe()
+            .map_err(|e| format!("Uygulama yolu alınamadı: {e}"))?;
+
+        let mut link = mslnk::ShellLink::new(&exe_path)
+            .map_err(|e| format!("Kısayol hazırlanamadı: {e}"))?;
+        if let Some(parent) = exe_path.parent() {
+            link.set_working_dir(Some(parent.to_string_lossy().to_string()));
+        }
+        link.set_name(Some("Optima Sistem Analiz Aracı".to_string()));
+
+        link.create_lnk(&shortcut_path)
+            .map_err(|e| format!("Masaüstü kısayolu oluşturulamadı: {e}"))?;
+    }
+
+    Ok(())
+}

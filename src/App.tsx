@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { ConsentModal } from './components/ConsentModal';
+import { ShortcutModal } from './components/ShortcutModal';
 import { Sidebar } from './components/Sidebar';
 import { SplashLoader } from './components/SplashLoader';
 import { TitleBar } from './components/TitleBar';
@@ -69,6 +71,9 @@ export default function App() {
   const [showConsent, setShowConsent] = useState(false);
   const [savingConsent, setSavingConsent] = useState(false);
   const [consentMessage, setConsentMessage] = useState('');
+  const [showShortcutPrompt, setShowShortcutPrompt] = useState(false);
+  const [creatingShortcut, setCreatingShortcut] = useState(false);
+  const [shortcutError, setShortcutError] = useState('');
 
   // 1. Açılış akışı: user.json oku -> güncelleme kontrolü -> ilk sistem özeti
   useEffect(() => {
@@ -94,6 +99,27 @@ export default function App() {
         const initialSnap = await fetchSystemSnapshot().catch(() => INITIAL_SNAPSHOT);
         if (!active) return;
         setSnapshot(initialSnap);
+
+        // Masaüstü kısayolu daha önce sorulmadıysa ve kısayol yoksa sor
+        const isTauri =
+          typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+        if (isTauri && !loadedProfile.desktop_shortcut_prompted) {
+          const alreadyExists = await invoke<boolean>('has_desktop_shortcut').catch(
+            () => false,
+          );
+          if (active) {
+            if (alreadyExists) {
+              const marked: UserProfile = {
+                ...loadedProfile,
+                desktop_shortcut_prompted: true,
+              };
+              setProfile(marked);
+              void saveUserProfile(marked);
+            } else {
+              setShowShortcutPrompt(true);
+            }
+          }
+        }
 
         // İlk açılışsa (veya consent === null ise) onay penceresini göster
         if (isFirstRun || loadedProfile.consent === null) {
@@ -180,6 +206,42 @@ export default function App() {
       setShowConsent(false);
     } finally {
       setSavingConsent(false);
+    }
+  };
+
+  // Masaüstü kısayolu oluşturmayı kabul ederse oluşturup bir daha sorma
+  const handleShortcutAccept = async () => {
+    setCreatingShortcut(true);
+    setShortcutError('');
+    try {
+      await invoke<void>('create_desktop_shortcut');
+      const nextProfile: UserProfile = {
+        ...profile,
+        desktop_shortcut_prompted: true,
+      };
+      await saveUserProfile(nextProfile);
+      setProfile(nextProfile);
+      setShowShortcutPrompt(false);
+    } catch (err) {
+      setShortcutError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCreatingShortcut(false);
+    }
+  };
+
+  // Hayır derse bir daha sormamak üzere user.json'a kaydet
+  const handleShortcutDecline = async () => {
+    setCreatingShortcut(true);
+    try {
+      const nextProfile: UserProfile = {
+        ...profile,
+        desktop_shortcut_prompted: true,
+      };
+      await saveUserProfile(nextProfile);
+      setProfile(nextProfile);
+      setShowShortcutPrompt(false);
+    } finally {
+      setCreatingShortcut(false);
     }
   };
 
@@ -271,6 +333,16 @@ export default function App() {
           busy={savingConsent}
           onAccept={() => void handleConsentAccept()}
           onDecline={() => void handleConsentDecline()}
+        />
+      )}
+
+      {/* İlk açılış masaüstü kısayolu sorusu (bir kez sorulur) */}
+      {showShortcutPrompt && !activeUpdate && !showConsent && (
+        <ShortcutModal
+          busy={creatingShortcut}
+          error={shortcutError}
+          onAccept={() => void handleShortcutAccept()}
+          onDecline={() => void handleShortcutDecline()}
         />
       )}
     </div>

@@ -113,6 +113,7 @@ export interface UserSettings {
 export interface UserProfile {
   device_id: string;
   consent: boolean | null;
+  desktop_shortcut_prompted: boolean;
   reported_hardware: string[];
   settings: UserSettings;
 }
