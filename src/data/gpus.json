@@ -1,132 +1,15 @@
 [
   {
-    "id": "nvidia-rtx-3060",
+    "id": "nvidia-geforce-rtx-5090",
     "brand": "NVIDIA",
-    "name": "GeForce RTX 3060 12GB",
-    "normalizedName": "nvidia geforce rtx 3060",
-    "tier": "mid",
-    "score": 60,
-    "releaseYear": 2021
-  },
-  {
-    "id": "nvidia-rtx-3060-ti",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 3060 Ti",
-    "normalizedName": "nvidia geforce rtx 3060 ti",
-    "tier": "mid",
-    "score": 67,
-    "releaseYear": 2020
-  },
-  {
-    "id": "nvidia-rtx-3070",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 3070",
-    "normalizedName": "nvidia geforce rtx 3070",
-    "tier": "mid",
-    "score": 71,
-    "releaseYear": 2020
-  },
-  {
-    "id": "nvidia-rtx-3080",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 3080",
-    "normalizedName": "nvidia geforce rtx 3080",
-    "tier": "high",
-    "score": 81,
-    "releaseYear": 2020
-  },
-  {
-    "id": "nvidia-rtx-4060",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 4060",
-    "normalizedName": "nvidia geforce rtx 4060",
-    "tier": "mid",
-    "score": 64,
-    "releaseYear": 2023
-  },
-  {
-    "id": "nvidia-rtx-4060-ti",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 4060 Ti",
-    "normalizedName": "nvidia geforce rtx 4060 ti",
-    "tier": "mid",
-    "score": 72,
-    "releaseYear": 2023
-  },
-  {
-    "id": "nvidia-rtx-4070",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 4070",
-    "normalizedName": "nvidia geforce rtx 4070",
-    "tier": "high",
-    "score": 80,
-    "releaseYear": 2023
-  },
-  {
-    "id": "nvidia-rtx-4070-super",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 4070 Super",
-    "normalizedName": "nvidia geforce rtx 4070 super",
-    "tier": "high",
-    "score": 86,
-    "releaseYear": 2024
-  },
-  {
-    "id": "nvidia-rtx-4070-ti-super",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 4070 Ti Super",
-    "normalizedName": "nvidia geforce rtx 4070 ti super",
-    "tier": "enthusiast",
-    "score": 90,
-    "releaseYear": 2024
-  },
-  {
-    "id": "nvidia-rtx-4080-super",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 4080 Super",
-    "normalizedName": "nvidia geforce rtx 4080 super",
-    "tier": "enthusiast",
-    "score": 95,
-    "releaseYear": 2024
-  },
-  {
-    "id": "nvidia-rtx-4090",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 4090",
-    "normalizedName": "nvidia geforce rtx 4090",
+    "name": "GeForce RTX 5090",
+    "normalizedName": "nvidia geforce rtx 5090",
     "tier": "enthusiast",
     "score": 100,
-    "releaseYear": 2022
-  },
-  {
-    "id": "nvidia-rtx-5060-ti",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 5060 Ti",
-    "normalizedName": "nvidia geforce rtx 5060 ti",
-    "tier": "mid",
-    "score": 78,
     "releaseYear": 2025
   },
   {
-    "id": "nvidia-rtx-5070",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 5070",
-    "normalizedName": "nvidia geforce rtx 5070",
-    "tier": "high",
-    "score": 76,
-    "releaseYear": 2025
-  },
-  {
-    "id": "nvidia-rtx-5070-ti",
-    "brand": "NVIDIA",
-    "name": "GeForce RTX 5070 Ti",
-    "normalizedName": "nvidia geforce rtx 5070 ti",
-    "tier": "high",
-    "score": 84,
-    "releaseYear": 2025
-  },
-  {
-    "id": "nvidia-rtx-5080",
+    "id": "nvidia-geforce-rtx-5080",
     "brand": "NVIDIA",
     "name": "GeForce RTX 5080",
     "normalizedName": "nvidia geforce rtx 5080",
@@ -135,48 +18,705 @@
     "releaseYear": 2025
   },
   {
-    "id": "amd-rx-6700-xt",
-    "brand": "AMD",
-    "name": "Radeon RX 6700 XT",
-    "normalizedName": "amd radeon rx 6700 xt",
-    "tier": "mid",
-    "score": 69,
-    "releaseYear": 2021
+    "id": "nvidia-geforce-rtx-5070-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 5070 Ti",
+    "normalizedName": "nvidia geforce rtx 5070 ti",
+    "tier": "high",
+    "score": 84,
+    "releaseYear": 2025
   },
   {
-    "id": "amd-rx-7700-xt",
-    "brand": "AMD",
-    "name": "Radeon RX 7700 XT",
-    "normalizedName": "amd radeon rx 7700 xt",
-    "tier": "mid",
+    "id": "nvidia-geforce-rtx-5070",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 5070",
+    "normalizedName": "nvidia geforce rtx 5070",
+    "tier": "high",
     "score": 76,
+    "releaseYear": 2025
+  },
+  {
+    "id": "nvidia-geforce-rtx-5060-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 5060 Ti",
+    "normalizedName": "nvidia geforce rtx 5060 ti",
+    "tier": "mid",
+    "score": 68,
+    "releaseYear": 2025
+  },
+  {
+    "id": "nvidia-geforce-rtx-5060",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 5060",
+    "normalizedName": "nvidia geforce rtx 5060",
+    "tier": "mid",
+    "score": 60,
+    "releaseYear": 2025
+  },
+  {
+    "id": "nvidia-geforce-rtx-4090",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 4090",
+    "normalizedName": "nvidia geforce rtx 4090",
+    "tier": "enthusiast",
+    "score": 100,
+    "releaseYear": 2022
+  },
+  {
+    "id": "nvidia-geforce-rtx-4080-super",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 4080 Super",
+    "normalizedName": "nvidia geforce rtx 4080 super",
+    "tier": "enthusiast",
+    "score": 88,
+    "releaseYear": 2024
+  },
+  {
+    "id": "nvidia-geforce-rtx-4080",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 4080",
+    "normalizedName": "nvidia geforce rtx 4080",
+    "tier": "high",
+    "score": 87,
+    "releaseYear": 2022
+  },
+  {
+    "id": "nvidia-geforce-rtx-4070-ti-super",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 4070 Ti Super",
+    "normalizedName": "nvidia geforce rtx 4070 ti super",
+    "tier": "high",
+    "score": 82,
+    "releaseYear": 2024
+  },
+  {
+    "id": "nvidia-geforce-rtx-4070-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 4070 Ti",
+    "normalizedName": "nvidia geforce rtx 4070 ti",
+    "tier": "high",
+    "score": 79,
     "releaseYear": 2023
   },
   {
-    "id": "amd-rx-7800-xt",
+    "id": "nvidia-geforce-rtx-4070-super",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 4070 Super",
+    "normalizedName": "nvidia geforce rtx 4070 super",
+    "tier": "high",
+    "score": 75,
+    "releaseYear": 2024
+  },
+  {
+    "id": "nvidia-geforce-rtx-4070",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 4070",
+    "normalizedName": "nvidia geforce rtx 4070",
+    "tier": "mid",
+    "score": 69,
+    "releaseYear": 2023
+  },
+  {
+    "id": "nvidia-geforce-rtx-4060-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 4060 Ti",
+    "normalizedName": "nvidia geforce rtx 4060 ti",
+    "tier": "mid",
+    "score": 61,
+    "releaseYear": 2023
+  },
+  {
+    "id": "nvidia-geforce-rtx-4060",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 4060",
+    "normalizedName": "nvidia geforce rtx 4060",
+    "tier": "mid",
+    "score": 54,
+    "releaseYear": 2023
+  },
+  {
+    "id": "nvidia-geforce-rtx-3090-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 3090 Ti",
+    "normalizedName": "nvidia geforce rtx 3090 ti",
+    "tier": "high",
+    "score": 80,
+    "releaseYear": 2022
+  },
+  {
+    "id": "nvidia-geforce-rtx-3090",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 3090",
+    "normalizedName": "nvidia geforce rtx 3090",
+    "tier": "high",
+    "score": 77,
+    "releaseYear": 2020
+  },
+  {
+    "id": "nvidia-geforce-rtx-3080-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 3080 Ti",
+    "normalizedName": "nvidia geforce rtx 3080 ti",
+    "tier": "high",
+    "score": 76,
+    "releaseYear": 2021
+  },
+  {
+    "id": "nvidia-geforce-rtx-3080",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 3080",
+    "normalizedName": "nvidia geforce rtx 3080",
+    "tier": "high",
+    "score": 71,
+    "releaseYear": 2020
+  },
+  {
+    "id": "nvidia-geforce-rtx-3070-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 3070 Ti",
+    "normalizedName": "nvidia geforce rtx 3070 ti",
+    "tier": "mid",
+    "score": 64,
+    "releaseYear": 2021
+  },
+  {
+    "id": "nvidia-geforce-rtx-3070",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 3070",
+    "normalizedName": "nvidia geforce rtx 3070",
+    "tier": "mid",
+    "score": 61,
+    "releaseYear": 2020
+  },
+  {
+    "id": "nvidia-geforce-rtx-3060-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 3060 Ti",
+    "normalizedName": "nvidia geforce rtx 3060 ti",
+    "tier": "mid",
+    "score": 56,
+    "releaseYear": 2020
+  },
+  {
+    "id": "nvidia-geforce-rtx-3060",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 3060",
+    "normalizedName": "nvidia geforce rtx 3060",
+    "tier": "entry",
+    "score": 48,
+    "releaseYear": 2021
+  },
+  {
+    "id": "nvidia-geforce-rtx-3050",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 3050",
+    "normalizedName": "nvidia geforce rtx 3050",
+    "tier": "entry",
+    "score": 36,
+    "releaseYear": 2022
+  },
+  {
+    "id": "nvidia-geforce-rtx-2080-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 2080 Ti",
+    "normalizedName": "nvidia geforce rtx 2080 ti",
+    "tier": "mid",
+    "score": 62,
+    "releaseYear": 2018
+  },
+  {
+    "id": "nvidia-geforce-rtx-2080-super",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 2080 Super",
+    "normalizedName": "nvidia geforce rtx 2080 super",
+    "tier": "mid",
+    "score": 55,
+    "releaseYear": 2019
+  },
+  {
+    "id": "nvidia-geforce-rtx-2080",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 2080",
+    "normalizedName": "nvidia geforce rtx 2080",
+    "tier": "mid",
+    "score": 52,
+    "releaseYear": 2018
+  },
+  {
+    "id": "nvidia-geforce-rtx-2070-super",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 2070 Super",
+    "normalizedName": "nvidia geforce rtx 2070 super",
+    "tier": "mid",
+    "score": 50,
+    "releaseYear": 2019
+  },
+  {
+    "id": "nvidia-geforce-rtx-2070",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 2070",
+    "normalizedName": "nvidia geforce rtx 2070",
+    "tier": "entry",
+    "score": 46,
+    "releaseYear": 2018
+  },
+  {
+    "id": "nvidia-geforce-rtx-2060-super",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 2060 Super",
+    "normalizedName": "nvidia geforce rtx 2060 super",
+    "tier": "entry",
+    "score": 44,
+    "releaseYear": 2019
+  },
+  {
+    "id": "nvidia-geforce-rtx-2060",
+    "brand": "NVIDIA",
+    "name": "GeForce RTX 2060",
+    "normalizedName": "nvidia geforce rtx 2060",
+    "tier": "entry",
+    "score": 40,
+    "releaseYear": 2019
+  },
+  {
+    "id": "nvidia-geforce-gtx-1660-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1660 Ti",
+    "normalizedName": "nvidia geforce gtx 1660 ti",
+    "tier": "entry",
+    "score": 35,
+    "releaseYear": 2019
+  },
+  {
+    "id": "nvidia-geforce-gtx-1660-super",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1660 Super",
+    "normalizedName": "nvidia geforce gtx 1660 super",
+    "tier": "entry",
+    "score": 34,
+    "releaseYear": 2019
+  },
+  {
+    "id": "nvidia-geforce-gtx-1660",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1660",
+    "normalizedName": "nvidia geforce gtx 1660",
+    "tier": "entry",
+    "score": 32,
+    "releaseYear": 2019
+  },
+  {
+    "id": "nvidia-geforce-gtx-1650-super",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1650 Super",
+    "normalizedName": "nvidia geforce gtx 1650 super",
+    "tier": "entry",
+    "score": 29,
+    "releaseYear": 2019
+  },
+  {
+    "id": "nvidia-geforce-gtx-1650",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1650",
+    "normalizedName": "nvidia geforce gtx 1650",
+    "tier": "entry",
+    "score": 24,
+    "releaseYear": 2019
+  },
+  {
+    "id": "nvidia-geforce-gtx-1080-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1080 Ti",
+    "normalizedName": "nvidia geforce gtx 1080 ti",
+    "tier": "mid",
+    "score": 50,
+    "releaseYear": 2017
+  },
+  {
+    "id": "nvidia-geforce-gtx-1080",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1080",
+    "normalizedName": "nvidia geforce gtx 1080",
+    "tier": "entry",
+    "score": 41,
+    "releaseYear": 2016
+  },
+  {
+    "id": "nvidia-geforce-gtx-1070-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1070 Ti",
+    "normalizedName": "nvidia geforce gtx 1070 ti",
+    "tier": "entry",
+    "score": 39,
+    "releaseYear": 2017
+  },
+  {
+    "id": "nvidia-geforce-gtx-1070",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1070",
+    "normalizedName": "nvidia geforce gtx 1070",
+    "tier": "entry",
+    "score": 35,
+    "releaseYear": 2016
+  },
+  {
+    "id": "nvidia-geforce-gtx-1060",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1060",
+    "normalizedName": "nvidia geforce gtx 1060",
+    "tier": "entry",
+    "score": 28,
+    "releaseYear": 2016
+  },
+  {
+    "id": "nvidia-geforce-gtx-1050-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1050 Ti",
+    "normalizedName": "nvidia geforce gtx 1050 ti",
+    "tier": "entry",
+    "score": 19,
+    "releaseYear": 2016
+  },
+  {
+    "id": "nvidia-geforce-gtx-1050",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 1050",
+    "normalizedName": "nvidia geforce gtx 1050",
+    "tier": "entry",
+    "score": 16,
+    "releaseYear": 2016
+  },
+  {
+    "id": "nvidia-geforce-gtx-980-ti",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 980 Ti",
+    "normalizedName": "nvidia geforce gtx 980 ti",
+    "tier": "entry",
+    "score": 36,
+    "releaseYear": 2015
+  },
+  {
+    "id": "nvidia-geforce-gtx-970",
+    "brand": "NVIDIA",
+    "name": "GeForce GTX 970",
+    "normalizedName": "nvidia geforce gtx 970",
+    "tier": "entry",
+    "score": 25,
+    "releaseYear": 2014
+  },
+  {
+    "id": "amd-radeon-rx-9070-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 9070 XT",
+    "normalizedName": "amd radeon rx 9070 xt",
+    "tier": "high",
+    "score": 86,
+    "releaseYear": 2025
+  },
+  {
+    "id": "amd-radeon-rx-9070",
+    "brand": "AMD",
+    "name": "Radeon RX 9070",
+    "normalizedName": "amd radeon rx 9070",
+    "tier": "high",
+    "score": 78,
+    "releaseYear": 2025
+  },
+  {
+    "id": "amd-radeon-rx-7900-xtx",
+    "brand": "AMD",
+    "name": "Radeon RX 7900 XTX",
+    "normalizedName": "amd radeon rx 7900 xtx",
+    "tier": "high",
+    "score": 87,
+    "releaseYear": 2022
+  },
+  {
+    "id": "amd-radeon-rx-7900-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 7900 XT",
+    "normalizedName": "amd radeon rx 7900 xt",
+    "tier": "high",
+    "score": 81,
+    "releaseYear": 2022
+  },
+  {
+    "id": "amd-radeon-rx-7900-gre",
+    "brand": "AMD",
+    "name": "Radeon RX 7900 GRE",
+    "normalizedName": "amd radeon rx 7900 gre",
+    "tier": "high",
+    "score": 74,
+    "releaseYear": 2024
+  },
+  {
+    "id": "amd-radeon-rx-7800-xt",
     "brand": "AMD",
     "name": "Radeon RX 7800 XT",
     "normalizedName": "amd radeon rx 7800 xt",
     "tier": "high",
-    "score": 83,
+    "score": 70,
     "releaseYear": 2023
   },
   {
-    "id": "amd-rx-7900-xtx",
+    "id": "amd-radeon-rx-7700-xt",
     "brand": "AMD",
-    "name": "Radeon RX 7900 XTX",
-    "normalizedName": "amd radeon rx 7900 xtx",
-    "tier": "enthusiast",
-    "score": 94,
+    "name": "Radeon RX 7700 XT",
+    "normalizedName": "amd radeon rx 7700 xt",
+    "tier": "mid",
+    "score": 62,
+    "releaseYear": 2023
+  },
+  {
+    "id": "amd-radeon-rx-7600-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 7600 XT",
+    "normalizedName": "amd radeon rx 7600 xt",
+    "tier": "mid",
+    "score": 52,
+    "releaseYear": 2024
+  },
+  {
+    "id": "amd-radeon-rx-7600",
+    "brand": "AMD",
+    "name": "Radeon RX 7600",
+    "normalizedName": "amd radeon rx 7600",
+    "tier": "entry",
+    "score": 49,
+    "releaseYear": 2023
+  },
+  {
+    "id": "amd-radeon-rx-6950-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 6950 XT",
+    "normalizedName": "amd radeon rx 6950 xt",
+    "tier": "high",
+    "score": 74,
     "releaseYear": 2022
   },
   {
-    "id": "amd-rx-9070-xt",
+    "id": "amd-radeon-rx-6900-xt",
     "brand": "AMD",
-    "name": "Radeon RX 9070 XT",
-    "normalizedName": "amd radeon rx 9070 xt",
-    "tier": "enthusiast",
-    "score": 91,
+    "name": "Radeon RX 6900 XT",
+    "normalizedName": "amd radeon rx 6900 xt",
+    "tier": "high",
+    "score": 71,
+    "releaseYear": 2020
+  },
+  {
+    "id": "amd-radeon-rx-6800-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 6800 XT",
+    "normalizedName": "amd radeon rx 6800 xt",
+    "tier": "mid",
+    "score": 68,
+    "releaseYear": 2020
+  },
+  {
+    "id": "amd-radeon-rx-6800",
+    "brand": "AMD",
+    "name": "Radeon RX 6800",
+    "normalizedName": "amd radeon rx 6800",
+    "tier": "mid",
+    "score": 62,
+    "releaseYear": 2020
+  },
+  {
+    "id": "amd-radeon-rx-6750-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 6750 XT",
+    "normalizedName": "amd radeon rx 6750 xt",
+    "tier": "mid",
+    "score": 57,
+    "releaseYear": 2022
+  },
+  {
+    "id": "amd-radeon-rx-6700-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 6700 XT",
+    "normalizedName": "amd radeon rx 6700 xt",
+    "tier": "mid",
+    "score": 55,
+    "releaseYear": 2021
+  },
+  {
+    "id": "amd-radeon-rx-6700",
+    "brand": "AMD",
+    "name": "Radeon RX 6700",
+    "normalizedName": "amd radeon rx 6700",
+    "tier": "mid",
+    "score": 51,
+    "releaseYear": 2022
+  },
+  {
+    "id": "amd-radeon-rx-6650-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 6650 XT",
+    "normalizedName": "amd radeon rx 6650 xt",
+    "tier": "entry",
+    "score": 47,
+    "releaseYear": 2022
+  },
+  {
+    "id": "amd-radeon-rx-6600-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 6600 XT",
+    "normalizedName": "amd radeon rx 6600 xt",
+    "tier": "entry",
+    "score": 45,
+    "releaseYear": 2021
+  },
+  {
+    "id": "amd-radeon-rx-6600",
+    "brand": "AMD",
+    "name": "Radeon RX 6600",
+    "normalizedName": "amd radeon rx 6600",
+    "tier": "entry",
+    "score": 41,
+    "releaseYear": 2021
+  },
+  {
+    "id": "amd-radeon-rx-6500-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 6500 XT",
+    "normalizedName": "amd radeon rx 6500 xt",
+    "tier": "entry",
+    "score": 25,
+    "releaseYear": 2022
+  },
+  {
+    "id": "amd-radeon-rx-6400",
+    "brand": "AMD",
+    "name": "Radeon RX 6400",
+    "normalizedName": "amd radeon rx 6400",
+    "tier": "entry",
+    "score": 21,
+    "releaseYear": 2022
+  },
+  {
+    "id": "amd-radeon-rx-5700-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 5700 XT",
+    "normalizedName": "amd radeon rx 5700 xt",
+    "tier": "entry",
+    "score": 46,
+    "releaseYear": 2019
+  },
+  {
+    "id": "amd-radeon-rx-5700",
+    "brand": "AMD",
+    "name": "Radeon RX 5700",
+    "normalizedName": "amd radeon rx 5700",
+    "tier": "entry",
+    "score": 42,
+    "releaseYear": 2019
+  },
+  {
+    "id": "amd-radeon-rx-5600-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 5600 XT",
+    "normalizedName": "amd radeon rx 5600 xt",
+    "tier": "entry",
+    "score": 38,
+    "releaseYear": 2020
+  },
+  {
+    "id": "amd-radeon-rx-5500-xt",
+    "brand": "AMD",
+    "name": "Radeon RX 5500 XT",
+    "normalizedName": "amd radeon rx 5500 xt",
+    "tier": "entry",
+    "score": 29,
+    "releaseYear": 2019
+  },
+  {
+    "id": "amd-radeon-rx-590",
+    "brand": "AMD",
+    "name": "Radeon RX 590",
+    "normalizedName": "amd radeon rx 590",
+    "tier": "entry",
+    "score": 28,
+    "releaseYear": 2018
+  },
+  {
+    "id": "amd-radeon-rx-580",
+    "brand": "AMD",
+    "name": "Radeon RX 580",
+    "normalizedName": "amd radeon rx 580",
+    "tier": "entry",
+    "score": 26,
+    "releaseYear": 2017
+  },
+  {
+    "id": "amd-radeon-rx-570",
+    "brand": "AMD",
+    "name": "Radeon RX 570",
+    "normalizedName": "amd radeon rx 570",
+    "tier": "entry",
+    "score": 23,
+    "releaseYear": 2017
+  },
+  {
+    "id": "amd-radeon-rx-560",
+    "brand": "AMD",
+    "name": "Radeon RX 560",
+    "normalizedName": "amd radeon rx 560",
+    "tier": "entry",
+    "score": 15,
+    "releaseYear": 2017
+  },
+  {
+    "id": "intel-arc-b580",
+    "brand": "Intel",
+    "name": "Arc B580",
+    "normalizedName": "intel arc b580",
+    "tier": "mid",
+    "score": 55,
+    "releaseYear": 2024
+  },
+  {
+    "id": "intel-arc-b570",
+    "brand": "Intel",
+    "name": "Arc B570",
+    "normalizedName": "intel arc b570",
+    "tier": "entry",
+    "score": 49,
     "releaseYear": 2025
+  },
+  {
+    "id": "intel-arc-a770",
+    "brand": "Intel",
+    "name": "Arc A770",
+    "normalizedName": "intel arc a770",
+    "tier": "entry",
+    "score": 47,
+    "releaseYear": 2022
+  },
+  {
+    "id": "intel-arc-a750",
+    "brand": "Intel",
+    "name": "Arc A750",
+    "normalizedName": "intel arc a750",
+    "tier": "entry",
+    "score": 44,
+    "releaseYear": 2022
+  },
+  {
+    "id": "intel-arc-a580",
+    "brand": "Intel",
+    "name": "Arc A580",
+    "normalizedName": "intel arc a580",
+    "tier": "entry",
+    "score": 38,
+    "releaseYear": 2023
+  },
+  {
+    "id": "intel-arc-a380",
+    "brand": "Intel",
+    "name": "Arc A380",
+    "normalizedName": "intel arc a380",
+    "tier": "entry",
+    "score": 22,
+    "releaseYear": 2022
   }
 ]
