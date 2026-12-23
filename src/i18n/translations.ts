@@ -46,6 +46,8 @@ export const translations = {
       gpuTempDescLive: 'Anlık ekran kartı çekirdek sıcaklığı.',
       gpuTempDescNone: 'Bu sistemde GPU sıcaklığı sensörü paylaşılmıyor.',
       gpuAndHealth: 'Ekran Kartı & Sağlık',
+      gpuDedicated: 'Harici',
+      gpuIntegrated: 'Dahili',
       noDiskInfo: 'Disk bilgisi yok',
       usedShort: 'dolu',
       warningsCount: (n: number) => `${n} Uyarı`,
@@ -331,6 +333,8 @@ export const translations = {
       labelRam: 'Bellek',
       labelDisplay: 'Birincil Ekran',
       labelDuration: 'Test Süresi',
+      gpuIgpuWarning:
+        '3D benchmark dahili grafik biriminde (iGPU) çalıştı. Doğru sonuç için Windows Grafik Ayarları → Yüksek Performans seçip tekrar deneyin.',
     },
     feedback: {
       title: 'Hata Bildir & Öneri',
@@ -460,6 +464,8 @@ export const translations = {
       gpuTempDescLive: 'Real-time graphics card core temperature.',
       gpuTempDescNone: 'GPU temperature sensor is not exposed on this system.',
       gpuAndHealth: 'Graphics Card & Health',
+      gpuDedicated: 'Dedicated',
+      gpuIntegrated: 'Integrated',
       noDiskInfo: 'No disk info',
       usedShort: 'used',
       warningsCount: (n: number) => `${n} Warning${n === 1 ? '' : 's'}`,
@@ -744,6 +750,8 @@ export const translations = {
       labelRam: 'Memory',
       labelDisplay: 'Primary Display',
       labelDuration: 'Duration',
+      gpuIgpuWarning:
+        'The 3D benchmark ran on the integrated GPU (iGPU). Set Windows Graphics Settings → High Performance for accurate laptop scores.',
     },
     feedback: {
       title: 'Feedback & Bug Report',

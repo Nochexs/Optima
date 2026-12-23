@@ -127,6 +127,7 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
         gpuAvgFps: gpuRes.avgFps,
         gpuLow1Fps: gpuRes.low1Fps,
         gpuTriangles: gpuRes.triangles,
+        gpuRenderer: gpuRes.rendererName,
         gpuStages: gpuRes.stages,
         durationSec:
           Math.round((pendingSysResult.durationSec + 7.7) * 10) / 10,
@@ -393,7 +394,10 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
         {runningGpu && pendingSysResult && (
           <div className="pt-2">
             <GpuBenchmarkScene
-              highLoad
+              highLoad={
+                snapshot.gpus.length === 0 ||
+                snapshot.gpus.some((g) => g.kind === 'dedicated')
+              }
               onProgress={handleGpuProgress}
               onComplete={handleGpuComplete}
               onError={handleGpuError}
@@ -484,7 +488,7 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
               <div className="flex items-center justify-between gap-4 border-b border-white/5 py-1.5">
                 <span className="text-slate-400">{t.benchmark.labelGpu}</span>
                 <span className="truncate font-medium text-slate-100">
-                  {snapshot.gpuName}
+                  {result.gpuRenderer || snapshot.gpuName}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4 border-b border-white/5 py-1.5">
@@ -553,6 +557,17 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
               ))}
             </div>
           </GlassCard>
+
+          {/* Laptop'ta harici kart varken 3D test dahili GPU'da çalıştıysa uyar */}
+          {snapshot.gpus.some((g) => g.kind === 'dedicated') &&
+            result.gpuRenderer &&
+            /uhd|iris|intel\(r\) hd|intel\(r\) graphics|radeon\(tm\) graphics|vega/i.test(
+              result.gpuRenderer,
+            ) && (
+              <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+                {t.benchmark.gpuIgpuWarning}
+              </div>
+            )}
 
           <p className="text-xs text-slate-500">
             {t.benchmark.lastResultNote}

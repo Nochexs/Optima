@@ -102,6 +102,14 @@ impl SensorSnapshot {
     }
 }
 
+/// Sistemde algılanan tek bir ekran kartı (Harici / Dahili ayrımıyla)
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GpuInfo {
+    pub name: String,
+    pub kind: String, // "dedicated" | "integrated"
+}
+
 /// Arayüze gönderilen tam sistem anlık görüntüsü
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -115,6 +123,7 @@ pub struct SystemSnapshot {
     pub ram_used_gb: f64,
     pub ram_details: Option<RamDetails>,
     pub gpu_name: String,
+    pub gpus: Vec<GpuInfo>,
     pub disks: Vec<DiskInfo>,
     pub monitors: Vec<MonitorInfo>,
     pub app_usage: AppUsage,
@@ -444,6 +453,7 @@ fn collect_ram_details() -> Option<RamDetails> {
 pub struct HardwareState {
     pub system: Arc<Mutex<System>>,
     pub cached_gpu_name: Arc<String>,
+    pub cached_gpus: Arc<Vec<GpuInfo>>,
     pub cached_ram_details: Arc<Option<RamDetails>>,
     pub polling_interval_ms: Arc<AtomicU64>,
     pub stream_running: Arc<AtomicBool>,
@@ -456,9 +466,16 @@ impl HardwareState {
         let mut sys = System::new_all();
         sys.refresh_all();
 
+        let gpus = detect_gpus();
+        let primary_gpu = gpus
+            .first()
+            .map(|g| g.name.clone())
+            .unwrap_or_else(|| "Bilinmeyen GPU".to_string());
+
         Self {
             system: Arc::new(Mutex::new(sys)),
-            cached_gpu_name: Arc::new(detect_gpu_name()),
+            cached_gpu_name: Arc::new(primary_gpu),
+            cached_gpus: Arc::new(gpus),
             cached_ram_details: Arc::new(collect_ram_details()),
             polling_interval_ms: Arc::new(AtomicU64::new(2000)),
             stream_running: Arc::new(AtomicBool::new(false)),
@@ -468,8 +485,39 @@ impl HardwareState {
     }
 }
 
-/// Windows Kayıt Defteri (winreg) üzerinden doğrudan GPU adını okur (PowerShell yok)
-fn detect_gpu_name() -> String {
+/// Ekran kartının harici ("dedicated") mi dahili ("integrated") mi olduğunu sınıflandırır
+#[cfg(target_os = "windows")]
+fn classify_gpu_kind(name: &str) -> &'static str {
+    let lower = name.to_lowercase();
+    if lower.contains("nvidia")
+        || lower.contains("geforce")
+        || lower.contains("rtx")
+        || lower.contains("gtx")
+        || lower.contains("quadro")
+        || lower.contains("radeon rx")
+        || lower.contains("radeon pro")
+        || (lower.contains("intel") && lower.contains("arc") && !lower.contains("graphics"))
+    {
+        return "dedicated";
+    }
+    if lower.contains("uhd")
+        || lower.contains("iris")
+        || lower.contains("intel(r) hd")
+        || lower.contains("intel hd")
+        || lower.contains("intel(r) graphics")
+        || lower.contains("radeon(tm) graphics")
+        || lower.contains("vega")
+        || lower.contains("apu")
+    {
+        return "integrated";
+    }
+    "dedicated"
+}
+
+/// Windows Kayıt Defteri (winreg) üzerinden tüm GPU'ları okur; harici (dedicated) kartı başa koyar
+fn detect_gpus() -> Vec<GpuInfo> {
+    let mut found: Vec<GpuInfo> = Vec::new();
+
     #[cfg(target_os = "windows")]
     {
         use winreg::enums::HKEY_LOCAL_MACHINE;
@@ -480,22 +528,35 @@ fn detect_gpu_name() -> String {
             r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
 
         if let Ok(class_key) = hklm.open_subkey(base_path) {
-            for idx in ["0000", "0001", "0002", "0003"] {
-                if let Ok(adapter) = class_key.open_subkey(idx) {
+            for idx in 0..10 {
+                let sub = format!("{idx:04}");
+                if let Ok(adapter) = class_key.open_subkey(sub) {
                     if let Ok(desc) = adapter.get_value::<String, _>("DriverDesc") {
                         let trimmed = desc.trim();
-                        if !trimmed.is_empty()
-                            && !trimmed.to_lowercase().contains("microsoft basic")
+                        if trimmed.is_empty()
+                            || trimmed.to_lowercase().contains("microsoft basic")
+                            || trimmed.to_lowercase().contains("virtual")
+                            || trimmed.to_lowercase().contains("parsec")
+                            || trimmed.to_lowercase().contains("iddsample")
                         {
-                            return trimmed.to_string();
+                            continue;
                         }
+                        if found.iter().any(|g| g.name.eq_ignore_ascii_case(trimmed)) {
+                            continue;
+                        }
+                        found.push(GpuInfo {
+                            name: trimmed.to_string(),
+                            kind: classify_gpu_kind(trimmed).to_string(),
+                        });
                     }
                 }
             }
         }
     }
 
-    "Bilinmeyen GPU".to_string()
+    // Harici (dedicated) GPU her zaman ilk sırada (dizüstü Optimus/Switchable için kritik)
+    found.sort_by_key(|g| if g.kind == "dedicated" { 0 } else { 1 });
+    found
 }
 
 /// 3 harfli PNP üretici kodunu okunabilir marka adına dönüştürür
@@ -1037,6 +1098,7 @@ fn collect_disks() -> Vec<DiskInfo> {
 fn build_snapshot(
     system_arc: &Arc<Mutex<System>>,
     gpu_name: &str,
+    gpus: &[GpuInfo],
     ram_details: &Option<RamDetails>,
     #[cfg(target_os = "windows")] gpu_sampler: &Arc<Mutex<Option<GpuPdhSampler>>>,
 ) -> SystemSnapshot {
@@ -1086,6 +1148,7 @@ fn build_snapshot(
         ram_used_gb,
         ram_details: ram_details.clone(),
         gpu_name: gpu_name.to_string(),
+        gpus: gpus.to_vec(),
         disks,
         monitors,
         app_usage,
@@ -1099,6 +1162,7 @@ pub fn get_system_snapshot(state: State<'_, HardwareState>) -> SystemSnapshot {
     build_snapshot(
         &state.system,
         &state.cached_gpu_name,
+        &state.cached_gpus,
         &state.cached_ram_details,
         #[cfg(target_os = "windows")]
         &state.gpu_sampler,
@@ -1122,6 +1186,7 @@ pub fn set_hardware_polling_interval(
     {
         let system_arc = Arc::clone(&state.system);
         let gpu_name = Arc::clone(&state.cached_gpu_name);
+        let gpus = Arc::clone(&state.cached_gpus);
         let ram_details = Arc::clone(&state.cached_ram_details);
         let interval_arc = Arc::clone(&state.polling_interval_ms);
         #[cfg(target_os = "windows")]
@@ -1135,6 +1200,7 @@ pub fn set_hardware_polling_interval(
                 let snapshot = build_snapshot(
                     &system_arc,
                     &gpu_name,
+                    &gpus,
                     &ram_details,
                     #[cfg(target_os = "windows")]
                     &gpu_sampler,

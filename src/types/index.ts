@@ -85,6 +85,11 @@ export interface RamCatalogItem {
   score: number;
 }
 
+export interface GpuInfo {
+  name: string;
+  kind: 'dedicated' | 'integrated' | string;
+}
+
 export interface SystemSnapshot {
   osVersion: string;
   cpuName: string;
@@ -95,6 +100,7 @@ export interface SystemSnapshot {
   ramUsedGb: number;
   ramDetails: RamDetails | null;
   gpuName: string;
+  gpus: GpuInfo[];
   disks: DiskInfo[];
   monitors: MonitorInfo[];
   appUsage: AppUsage;
@@ -238,6 +244,7 @@ export interface BenchmarkResult extends SystemBenchResult {
   gpuAvgFps: number;
   gpuLow1Fps: number;
   gpuTriangles: number;
+  gpuRenderer?: string | null;
   gpuStages?: Array<{
     id: 'light' | 'standard' | 'heavy';
     label: string;

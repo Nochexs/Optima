@@ -45,6 +45,7 @@ const INITIAL_SNAPSHOT: SystemSnapshot = {
   ramUsedGb: 0,
   ramDetails: null,
   gpuName: 'Yükleniyor...',
+  gpus: [],
   disks: [],
   monitors: [],
   appUsage: {

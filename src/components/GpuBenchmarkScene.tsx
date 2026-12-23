@@ -17,6 +17,7 @@ export interface GpuBenchResult {
   score: number;
   triangles: number;
   instances: number;
+  rendererName: string | null;
   stages: GpuStageMetrics[];
 }
 
@@ -36,8 +37,11 @@ const STRESS_VERT = /* glsl */ `
   }
 `;
 
-// Yoğun ALU + 6 oktav FBM gürültü + raymarching gölgeleme ile GPU çekirdeklerini kademeli yükler
-const STRESS_FRAG = /* glsl */ `
+// Harici (dedicated) GPU'lar için tam yük 6 oktav FBM + 140 adım shader; dahili GPU'lar için 4 oktav + 96 adım
+function buildStressFrag(useHeavyShader: boolean): string {
+  const octaves = useHeavyShader ? 6 : 4;
+  const maxSteps = useHeavyShader ? 140 : 96;
+  return /* glsl */ `
   precision highp float;
   varying vec2 vUv;
   uniform float uTime;
@@ -67,7 +71,7 @@ const STRESS_FRAG = /* glsl */ `
   float fbm(vec3 p) {
     float v = 0.0;
     float a = 0.5;
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < ${octaves}; i++) {
       v += a * noise(p);
       p = p * 2.03 + vec3(1.7, 9.2, 3.1);
       a *= 0.5;
@@ -101,7 +105,7 @@ const STRESS_FRAG = /* glsl */ `
     float t = 0.0;
     float hit = 0.0;
     int maxSteps = int(uSteps);
-    for (int i = 0; i < 140; i++) {
+    for (int i = 0; i < ${maxSteps}; i++) {
       if (i >= maxSteps) break;
       vec3 p = ro + rd * t;
       float d = map(p);
@@ -142,7 +146,7 @@ const STRESS_FRAG = /* glsl */ `
     vec2 px = 1.0 / max(uRes, vec2(1.0));
     vec3 col = vec3(0.0);
 
-    // Rotated-grid SSAA (1x / 2x / 4x): pikselleşmeyi tamamen temizler ve GPU yükünü artırır
+    // Rotated-grid SSAA (1x / 2x / 4x): pikselleşmeyi temizler ve GPU yükünü artırır
     int s = int(uSamples);
     if (s <= 1) {
       vec2 uv = vUv * 2.0 - 1.0;
@@ -171,6 +175,7 @@ const STRESS_FRAG = /* glsl */ `
     gl_FragColor = vec4(col, 1.0);
   }
 `;
+}
 
 interface StageConfig {
   id: 'light' | 'standard' | 'heavy';
@@ -266,7 +271,33 @@ export function GpuBenchmarkScene({
     }
 
     const gl = renderer.getContext();
-    const stages = buildStages(highLoad);
+    // WebGL'in gerçekte kullandığı GPU adını (Harici vs Dahili) oku
+    let rendererName: string | null = null;
+    try {
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbg) {
+        const rawRenderer = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
+        if (typeof rawRenderer === 'string' && rawRenderer.trim()) {
+          rendererName = rawRenderer
+            .replace(/^ANGLE\s*\([^,]*,\s*/i, '')
+            .replace(/\s*\(0x[0-9a-f]+\).*/i, '')
+            .replace(/\s*Direct3D.*$/i, '')
+            .trim();
+        }
+      }
+    } catch {
+      rendererName = null;
+    }
+
+    const isRenderedIgpu =
+      rendererName !== null &&
+      /uhd|iris|intel\(r\) hd|intel\(r\) graphics|radeon\(tm\) graphics|vega/i.test(
+        rendererName,
+      );
+    // Harici GPU varsa 6 oktav + 140 adım ağır shader; yoksa (yalnızca dahili) 4 oktav + 96 adım güvenli shader
+    const useHeavyShader = highLoad && !isRenderedIgpu;
+
+    const stages = buildStages(useHeavyShader);
     const totalDurationMs = stages.reduce((acc, s) => acc + s.durationMs, 0);
 
     const applyStageResolution = (stage: StageConfig) => {
@@ -289,7 +320,7 @@ export function GpuBenchmarkScene({
     const shaderGeo = new THREE.PlaneGeometry(2, 2);
     const shaderMat = new THREE.ShaderMaterial({
       vertexShader: STRESS_VERT,
-      fragmentShader: STRESS_FRAG,
+      fragmentShader: buildStressFrag(useHeavyShader),
       uniforms: {
         uTime: { value: 0 },
         uRes: { value: new THREE.Vector2(drawBufSize.x, drawBufSize.y) },
@@ -353,89 +384,126 @@ export function GpuBenchmarkScene({
     let rafId = 0;
     let disposed = false;
 
+    // WebGL bağlamı kaybolursa (laptop Optimus / TDR) sonsuza kadar %80'de takılmasın
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      if (disposed) return;
+      disposed = true;
+      window.cancelAnimationFrame(rafId);
+      onErrorRef.current?.('GPU sürücüsü WebGL bağlamını sıfırladı. Lütfen tekrar deneyin.');
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
+
+    // Güvenlik zaman aşımı: eski/dahili GPU çok yavaş kalsa bile test %80'de kilitlenmez
+    const watchdogId = window.setTimeout(() => {
+      if (disposed) return;
+      disposed = true;
+      window.cancelAnimationFrame(rafId);
+      const fallbackRes = finalizeStage(stages[Math.min(stageIdx, stages.length - 1)]);
+      results.push(fallbackRes);
+      onCompleteRef.current({
+        avgFps: fallbackRes.avgFps,
+        low1Fps: fallbackRes.low1Fps,
+        avgFrameMs: fallbackRes.avgFrameMs,
+        score: fallbackRes.score,
+        triangles: lastPixels,
+        instances: stages[Math.min(stageIdx, stages.length - 1)].steps,
+        rendererName,
+        stages: results,
+      });
+    }, totalDurationMs + 8000);
+
+    // İlk ilerleme bildirimi: bar hemen %80'in üzerine geçsin
+    onProgressRef.current?.(2);
+
     const tick = () => {
       if (disposed) return;
 
-      const now = performance.now();
-      const stage = stages[stageIdx];
-      const stageElapsed = now - stageStart;
-      const globalElapsed = now - globalStart;
+      try {
+        const now = performance.now();
+        const stage = stages[stageIdx];
+        const stageElapsed = now - stageStart;
+        const globalElapsed = now - globalStart;
 
-      // Arka arkaya çizim + 1x1 readPixels: ANGLE/D3D11 kuyruğunu gerçekten GPU bitene kadar bekletir
-      const passes = passesForStage(stage.id);
-      const rStart = performance.now();
-      for (let p = 0; p < passes; p++) {
-        shaderMat.uniforms.uTime.value = (globalElapsed + p * 7.3) * 0.001;
-        renderer.render(scene, camera);
-      }
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncPixel);
-      const totalBatchMs = Math.max(performance.now() - rStart, 0.05);
-      const rMs = totalBatchMs / passes;
+        const passes = passesForStage(stage.id);
+        const rStart = performance.now();
+        for (let p = 0; p < passes; p++) {
+          shaderMat.uniforms.uTime.value = (globalElapsed + p * 7.3) * 0.001;
+          renderer.render(scene, camera);
+        }
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncPixel);
+        const totalBatchMs = Math.max(performance.now() - rStart, 0.05);
+        const rMs = totalBatchMs / passes;
 
-      // Her aşamanın ilk 250ms'sini ısınma olarak atla
-      if (stageElapsed > 250) {
-        stageTimesMs.push(rMs);
-      }
-
-      const pct = Math.min(100, Math.round((globalElapsed / totalDurationMs) * 100));
-      if (now - lastUiUpdate >= 120) {
-        lastUiUpdate = now;
-        setHud({
-          stageId: stage.id,
-          stageLabel: stage.label,
-          steps: stage.steps,
-          fps: Math.round(1000 / rMs),
-          ms: Math.round(rMs * 10) / 10,
-          pct,
-        });
-        onProgressRef.current?.(pct);
-      }
-
-      if (stageElapsed >= stage.durationMs) {
-        results.push(finalizeStage(stage));
-        stageIdx += 1;
-
-        if (stageIdx >= stages.length) {
-          // Ağırlıklı toplam skor: Hafif %20 + Standart %30 + Ağır %50
-          const score = Math.max(
-            5,
-            Math.min(
-              100,
-              Math.round(
-                results.reduce(
-                  (acc, r, idx) => acc + r.score * stages[idx].weight,
-                  0,
-                ),
-              ),
-            ),
-          );
-          const heavyRes = results[results.length - 1];
-          onCompleteRef.current({
-            avgFps: heavyRes.avgFps,
-            low1Fps: heavyRes.low1Fps,
-            avgFrameMs: heavyRes.avgFrameMs,
-            score,
-            triangles: lastPixels,
-            instances: stages[stages.length - 1].steps,
-            stages: results,
-          });
-          return;
+        if (stageElapsed > 250) {
+          stageTimesMs.push(rMs);
         }
 
-        // Sonraki aşamaya geç: adım sayısı, piksel ölçeği ve renk tonu artar
-        const nextStage = stages[stageIdx];
-        stageStart = performance.now();
-        stageTimesMs = [];
-        applyStageResolution(nextStage);
-        renderer.getDrawingBufferSize(drawBufSize);
-        shaderMat.uniforms.uRes.value.set(drawBufSize.x, drawBufSize.y);
-        shaderMat.uniforms.uSteps.value = nextStage.steps;
-        shaderMat.uniforms.uIntensity.value = nextStage.intensity;
-        shaderMat.uniforms.uSamples.value = nextStage.samples;
-        lastPixels = Math.round(drawBufSize.x * drawBufSize.y);
+        const pct = Math.min(100, Math.round((globalElapsed / totalDurationMs) * 100));
+        if (now - lastUiUpdate >= 120) {
+          lastUiUpdate = now;
+          setHud({
+            stageId: stage.id,
+            stageLabel: stage.label,
+            steps: stage.steps,
+            fps: Math.round(1000 / rMs),
+            ms: Math.round(rMs * 10) / 10,
+            pct,
+          });
+          onProgressRef.current?.(pct);
+        }
+
+        if (stageElapsed >= stage.durationMs) {
+          results.push(finalizeStage(stage));
+          stageIdx += 1;
+
+          if (stageIdx >= stages.length) {
+            disposed = true;
+            window.clearTimeout(watchdogId);
+            const score = Math.max(
+              5,
+              Math.min(
+                100,
+                Math.round(
+                  results.reduce(
+                    (acc, r, idx) => acc + r.score * stages[idx].weight,
+                    0,
+                  ),
+                ),
+              ),
+            );
+            const heavyRes = results[results.length - 1];
+            onCompleteRef.current({
+              avgFps: heavyRes.avgFps,
+              low1Fps: heavyRes.low1Fps,
+              avgFrameMs: heavyRes.avgFrameMs,
+              score,
+              triangles: lastPixels,
+              instances: stages[stages.length - 1].steps,
+              rendererName,
+              stages: results,
+            });
+            return;
+          }
+
+          const nextStage = stages[stageIdx];
+          stageStart = performance.now();
+          stageTimesMs = [];
+          applyStageResolution(nextStage);
+          renderer.getDrawingBufferSize(drawBufSize);
+          shaderMat.uniforms.uRes.value.set(drawBufSize.x, drawBufSize.y);
+          shaderMat.uniforms.uSteps.value = nextStage.steps;
+          shaderMat.uniforms.uIntensity.value = nextStage.intensity;
+          shaderMat.uniforms.uSamples.value = nextStage.samples;
+          lastPixels = Math.round(drawBufSize.x * drawBufSize.y);
+        }
+      } catch (err) {
+        disposed = true;
+        window.clearTimeout(watchdogId);
+        onErrorRef.current?.(err instanceof Error ? err.message : 'GPU test hatası.');
+        return;
       }
 
-      // requestAnimationFrame: WebView2 compositor'un 3D sahneyi ve UI'ı akıcı boyamasına izin verir
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -443,6 +511,8 @@ export function GpuBenchmarkScene({
 
     return () => {
       disposed = true;
+      window.clearTimeout(watchdogId);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       window.removeEventListener('resize', handleResize);
       window.cancelAnimationFrame(rafId);
       shaderGeo.dispose();

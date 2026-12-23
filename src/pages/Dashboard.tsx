@@ -250,13 +250,33 @@ export function Dashboard({
               <Gpu className="h-4 w-4 text-indigo-400" />{' '}
               {t.dashboard.gpuAndHealth}
             </span>
-            {gpuMatch && (
-              <span className="rounded-full border border-indigo-400/25 bg-indigo-500/10 px-2 py-0.5 text-[11px] text-indigo-300 tabular-nums">
-                {t.dashboard.score} {gpuMatch.score}
-              </span>
-            )}
+            <div className="flex items-center gap-1.5">
+              {snapshot.gpus[0] && (
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                    snapshot.gpus[0].kind === 'dedicated'
+                      ? 'border-indigo-400/25 bg-indigo-500/10 text-indigo-300'
+                      : 'border-amber-400/25 bg-amber-500/10 text-amber-300'
+                  }`}
+                >
+                  {snapshot.gpus[0].kind === 'dedicated'
+                    ? t.dashboard.gpuDedicated
+                    : t.dashboard.gpuIntegrated}
+                </span>
+              )}
+              {gpuMatch && (
+                <span className="rounded-full border border-indigo-400/25 bg-indigo-500/10 px-2 py-0.5 text-[11px] text-indigo-300 tabular-nums">
+                  {t.dashboard.score} {gpuMatch.score}
+                </span>
+              )}
+            </div>
           </div>
           <p className="mt-3 text-base font-medium text-white">{snapshot.gpuName}</p>
+          {snapshot.gpus.length > 1 && (
+            <p className="mt-1 truncate text-[11px] text-slate-500">
+              {t.dashboard.gpuIntegrated}: {snapshot.gpus[1].name}
+            </p>
+          )}
           <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-xs">
             <span className="text-slate-400">
               {primaryDisk

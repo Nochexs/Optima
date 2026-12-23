@@ -39,6 +39,7 @@ const FALLBACK_SNAPSHOT: SystemSnapshot = {
     sticks: 2,
   },
   gpuName: 'NVIDIA GeForce RTX 3060',
+  gpus: [{ name: 'NVIDIA GeForce RTX 3060', kind: 'dedicated' }],
   disks: [
     {
       name: 'Sistem',
