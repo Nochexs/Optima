@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import {
   Database,
   ExternalLink,
@@ -280,15 +281,22 @@ export function Settings({
             <p>Açık kaynaklı, hafif Windows sistem analiz aracı · MIT Lisansı</p>
           </div>
 
-          <a
-            href={GITHUB_REPO_URL}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            onClick={() => {
+              const isTauri =
+                typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+              if (isTauri) {
+                void invoke('open_external_url', { url: GITHUB_REPO_URL });
+              } else {
+                window.open(GITHUB_REPO_URL, '_blank', 'noopener,noreferrer');
+              }
+            }}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
           >
             <span>GitHub Deposu</span>
             <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+          </button>
         </div>
       </GlassCard>
     </div>

@@ -16,6 +16,15 @@
       radial-gradient(circle at 88% 82%, rgba(99, 102, 241, 0.06), transparent 38%);
     color: #f1f5f9;
     font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Yalnızca form giriş alanlarında metin seçimine izin ver */
+  input,
+  textarea {
+    user-select: text;
+    -webkit-user-select: text;
   }
 }
 
