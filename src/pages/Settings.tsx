@@ -9,6 +9,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { GlassCard } from '../components/GlassCard';
+import type { AppTranslations } from '../i18n/translations';
 import {
   getHardwareDatabaseStatus,
   refreshHardwareDatabase,
@@ -20,6 +21,7 @@ import {
 } from '../services/updateService';
 import type {
   HardwareDatabaseStatus,
+  LanguageCode,
   UpdateCheckResult,
   UserProfile,
   UserSettings,
@@ -28,6 +30,8 @@ import type {
 interface SettingsProps {
   profile: UserProfile;
   consentMessage: string;
+  pendingHotfix: UpdateCheckResult | null;
+  t: AppTranslations;
   onChangeSettings: (next: UserSettings) => void;
   onToggleConsent: (consent: boolean) => void;
   onOpenUpdateModal: (result: UpdateCheckResult) => void;
@@ -35,26 +39,27 @@ interface SettingsProps {
 
 const GITHUB_REPO_URL = 'https://github.com/Nochexs/Optima';
 
-/** ISO tarih metnini "Son kontrol: 2 dakika önce" biçiminde Türkçe göreli zamana çevirir */
-function formatRelativeTime(isoDate: string | null): string {
-  if (!isoDate) return 'henüz kontrol edilmedi';
+/** ISO tarih metnini seçili dile uygun göreli zamana çevirir */
+function formatRelativeTime(isoDate: string | null, t: AppTranslations): string {
+  if (!isoDate) return t.settings.relNotChecked;
   const ts = Date.parse(isoDate);
-  if (!Number.isFinite(ts)) return 'güncel';
+  if (!Number.isFinite(ts)) return t.settings.relCurrent;
 
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 60) return 'Az önce';
+  if (diffSec < 60) return t.settings.relJustNow;
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} dakika önce`;
+  if (diffMin < 60) return t.settings.relMinAgo(diffMin);
   const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour} saat önce`;
-  const diffDay = Math.floor(diffHour / 24);
-  return `${diffDay} gün önce`;
+  if (diffHour < 24) return t.settings.relHourAgo(diffHour);
+  return t.settings.relDayAgo(Math.floor(diffHour / 24));
 }
 
 /** Kapsamlı Ayarlar sayfası: tüm değişiklikler anında user.json'a kaydedilir */
 export function Settings({
   profile,
   consentMessage,
+  pendingHotfix,
+  t,
   onChangeSettings,
   onToggleConsent,
   onOpenUpdateModal,
@@ -74,7 +79,6 @@ export function Settings({
     void getCurrentAppVersion().then(setAppVersion);
   }, []);
 
-  // "2 dakika önce" etiketinin Settings açıkken canlı güncellenmesi
   useEffect(() => {
     const timer = window.setInterval(() => setTimeTick((n) => n + 1), 30_000);
     return () => window.clearInterval(timer);
@@ -82,7 +86,7 @@ export function Settings({
 
   const handleCheckUpdate = async () => {
     setCheckingUpdate(true);
-    const result = await checkForUpdates();
+    const result = await checkForUpdates(undefined, settings.language);
     setUpdateResult(result);
     setCheckingUpdate(false);
 
@@ -99,18 +103,24 @@ export function Settings({
     setDbStatus(getHardwareDatabaseStatus());
     setDbMessage(
       res.ok
-        ? `Donanım listesi yenilendi (${res.cpuCount} CPU, ${res.gpuCount} GPU).`
-        : `Hata: ${res.error}`,
+        ? t.settings.dbUpdated(
+            res.cpuCount,
+            res.gpuCount,
+            res.monitorCount,
+            res.ramCount,
+          )
+        : `${t.settings.errorPrefix}: ${res.error}`,
     );
   };
 
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-semibold text-white">Ayarlar</h2>
+        <h2 className="text-2xl font-semibold text-white">{t.settings.title}</h2>
         <p className="mt-1 text-sm text-slate-400">
-          Tüm değişiklikler anında yerel <code className="text-slate-300">user.json</code>{' '}
-          dosyasına kaydedilir.
+          {t.settings.subtitlePrefix}{' '}
+          <code className="text-slate-300">user.json</code>{' '}
+          {t.settings.subtitleSuffix}
         </p>
       </header>
 
@@ -118,12 +128,12 @@ export function Settings({
       <GlassCard className="space-y-4">
         <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
           <RefreshCw className="h-4 w-4 text-sky-400" />
-          <span>Güncelleme</span>
+          <span>{t.settings.updateSection}</span>
         </div>
 
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-white">Mevcut Sürüm</p>
+            <p className="text-sm font-medium text-white">{t.settings.currentVersion}</p>
             <p className="text-xs text-slate-400 tabular-nums">Optima v{appVersion}</p>
           </div>
           <button
@@ -132,16 +142,14 @@ export function Settings({
             onClick={() => void handleCheckUpdate()}
             className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-white/15 disabled:opacity-50"
           >
-            {checkingUpdate ? 'Kontrol ediliyor...' : 'Güncellemeleri Şimdi Kontrol Et'}
+            {checkingUpdate ? t.settings.checking : t.settings.checkNow}
           </button>
         </div>
 
         <label className="flex items-center justify-between border-t border-white/10 pt-4">
           <div>
-            <p className="text-sm font-medium text-white">Açılışta güncelleme kontrol et</p>
-            <p className="text-xs text-slate-400">
-              Uygulama başlarken sunucu üzerinden yeni sürümü sorgula
-            </p>
+            <p className="text-sm font-medium text-white">{t.settings.checkOnLaunch}</p>
+            <p className="text-xs text-slate-400">{t.settings.checkOnLaunchDesc}</p>
           </div>
           <input
             type="checkbox"
@@ -156,20 +164,38 @@ export function Settings({
           />
         </label>
 
+        {pendingHotfix && !updateResult && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-sky-400/25 bg-sky-500/10 p-3 text-xs text-sky-200">
+            <span>{t.settings.hotfixBanner(pendingHotfix.currentVersion)}</span>
+            <button
+              type="button"
+              onClick={() => onOpenUpdateModal(pendingHotfix)}
+              className="shrink-0 rounded-lg bg-sky-500/90 px-3 py-1.5 font-semibold text-white transition hover:bg-sky-500"
+            >
+              {t.settings.reviewAndUpdate}
+            </button>
+          </div>
+        )}
+
         {updateResult && (
           <div className="rounded-xl border border-white/10 bg-black/25 p-3 text-xs text-slate-300">
             {updateResult.error ? (
-              <span className="text-amber-300">Hata: {updateResult.error}</span>
+              <span className="text-amber-300">
+                {t.settings.errorPrefix}: {updateResult.error}
+              </span>
             ) : updateResult.hasUpdate && updateResult.latest ? (
               <span>
-                Yeni sürüm mevcut:{' '}
-                <strong className="tabular-nums">v{updateResult.latest.version}</strong> —{' '}
-                {updateResult.latest.title}
+                {t.settings.newVersionFound(
+                  updateResult.latest.version,
+                  updateResult.latest.title,
+                )}
               </span>
             ) : (
               <span>
-                Optima güncel.
-                {updateResult.latest ? ` (Son kayıt: v${updateResult.latest.version})` : ''}
+                {t.settings.upToDate}{' '}
+                {updateResult.latest
+                  ? t.settings.lastRecord(updateResult.latest.version)
+                  : ''}
               </span>
             )}
           </div>
@@ -180,17 +206,13 @@ export function Settings({
       <GlassCard className="space-y-4">
         <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
           <Shield className="h-4 w-4 text-emerald-400" />
-          <span>Gizlilik</span>
+          <span>{t.settings.privacySection}</span>
         </div>
 
         <label className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-white">
-              Anonim sistem verilerini paylaş
-            </p>
-            <p className="text-xs text-slate-400">
-              Donanım uyumluluğu için anonim özet ve eksik CPU/GPU bildirimlerine izin ver
-            </p>
+            <p className="text-sm font-medium text-white">{t.settings.shareAnonData}</p>
+            <p className="text-xs text-slate-400">{t.settings.shareAnonDataDesc}</p>
           </div>
           <input
             type="checkbox"
@@ -200,20 +222,17 @@ export function Settings({
           />
         </label>
 
-        {/* Şeffaf veri bilgilendirme kutusu */}
         <div className="grid grid-cols-1 gap-3 rounded-xl border border-white/10 bg-black/25 p-3.5 text-xs md:grid-cols-2">
           <div className="space-y-1 text-slate-300">
-            <p className="font-medium text-emerald-300">Paylaşılanlar</p>
+            <p className="font-medium text-emerald-300">{t.settings.sharedTitle}</p>
             <p className="text-[11px] leading-relaxed text-slate-400">
-              Rastgele cihaz UUID&apos;si, işletim sistemi sürümü, CPU/GPU model adı,
-              toplam RAM (GB), Optima sürümü ve katalogda olmayan donanım adı.
+              {t.settings.sharedSummary}
             </p>
           </div>
           <div className="space-y-1 text-slate-300">
-            <p className="font-medium text-rose-300">Asla paylaşılmayanlar</p>
+            <p className="font-medium text-rose-300">{t.settings.neverSharedTitle}</p>
             <p className="text-[11px] leading-relaxed text-slate-400">
-              Kişisel dosyalar, kullanıcı/bilgisayar adı, IP adresi, konum bilgisi,
-              çalışan uygulamalar ve kullanım geçmişi.
+              {t.settings.neverSharedSummary}
             </p>
           </div>
         </div>
@@ -225,19 +244,23 @@ export function Settings({
       <GlassCard className="space-y-3">
         <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
           <Database className="h-4 w-4 text-indigo-400" />
-          <span>Donanım Veritabanı</span>
+          <span>{t.settings.hwDbSection}</span>
         </div>
 
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-0.5 text-xs text-slate-400 tabular-nums">
             <p className="text-sm font-medium text-white">
-              {dbStatus.cpuCount} CPU · {dbStatus.gpuCount} GPU kayıtlı
+              {t.settings.hwDbCounts(
+                dbStatus.cpuCount,
+                dbStatus.gpuCount,
+                dbStatus.monitorCount,
+                dbStatus.ramCount,
+              )}
             </p>
             <p>
-              Kaynak:{' '}
               {dbStatus.source === 'cache'
-                ? `Önbellek · Son kontrol: ${formatRelativeTime(dbStatus.updatedAt)}`
-                : 'Yerleşik JSON listesi'}
+                ? `${t.settings.sourceCache}: ${formatRelativeTime(dbStatus.updatedAt, t)}`
+                : t.settings.sourceBundled}
             </p>
           </div>
           <button
@@ -246,7 +269,7 @@ export function Settings({
             onClick={() => void handleRefreshDb()}
             className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-white/15 disabled:opacity-50"
           >
-            {refreshingDb ? 'Yenileniyor...' : 'Donanım Listesini Yenile'}
+            {refreshingDb ? t.settings.refreshing : t.settings.refreshDb}
           </button>
         </div>
         {dbMessage && <p className="text-xs text-sky-300">{dbMessage}</p>}
@@ -256,13 +279,41 @@ export function Settings({
       <GlassCard className="space-y-4">
         <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
           <Eye className="h-4 w-4 text-amber-400" />
-          <span>Görünüm &amp; İzleme</span>
+          <span>{t.settings.appearanceSection}</span>
         </div>
 
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-white">Sıcaklık Birimi</p>
-            <p className="text-xs text-slate-400">Tüm sensör kartlarında kullanılır</p>
+            <p className="text-sm font-medium text-white">{t.settings.language}</p>
+            <p className="text-xs text-slate-400">{t.settings.languageDesc}</p>
+          </div>
+          <div className="inline-flex rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
+            {(
+              [
+                { code: 'tr', label: 'TR' },
+                { code: 'en', label: 'EN' },
+              ] as Array<{ code: LanguageCode; label: string }>
+            ).map(({ code, label }) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => onChangeSettings({ ...settings, language: code })}
+                className={`rounded-lg px-3 py-1 font-medium transition ${
+                  settings.language === code
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between border-t border-white/10 pt-4">
+          <div>
+            <p className="text-sm font-medium text-white">{t.settings.tempUnit}</p>
+            <p className="text-xs text-slate-400">{t.settings.tempUnitDesc}</p>
           </div>
           <div className="inline-flex rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
             {(['C', 'F'] as const).map((unit) => (
@@ -284,8 +335,8 @@ export function Settings({
 
         <div className="flex items-center justify-between border-t border-white/10 pt-4">
           <div>
-            <p className="text-sm font-medium text-white">Yenileme Hızı</p>
-            <p className="text-xs text-slate-400">Canlı veri akışı örnekleme aralığı</p>
+            <p className="text-sm font-medium text-white">{t.settings.pollingRate}</p>
+            <p className="text-xs text-slate-400">{t.settings.pollingRateDesc}</p>
           </div>
           <div className="inline-flex rounded-xl border border-white/10 bg-black/30 p-1 text-xs tabular-nums">
             {[1000, 2000, 5000].map((ms) => (
@@ -306,13 +357,71 @@ export function Settings({
             ))}
           </div>
         </div>
+
+        <div className="flex items-center justify-between border-t border-white/10 pt-4">
+          <div>
+            <p className="text-sm font-medium text-white">{t.settings.cardDensity}</p>
+            <p className="text-xs text-slate-400">{t.settings.cardDensityDesc}</p>
+          </div>
+          <div className="inline-flex rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
+            {(
+              [
+                { value: 'comfortable', label: t.settings.densityComfortable },
+                { value: 'compact', label: t.settings.densityCompact },
+              ] as const
+            ).map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => onChangeSettings({ ...settings, cardDensity: value })}
+                className={`rounded-lg px-3 py-1 font-medium transition ${
+                  settings.cardDensity === value
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <label className="flex items-center justify-between border-t border-white/10 pt-4">
+          <div>
+            <p className="text-sm font-medium text-white">{t.settings.showMonitors}</p>
+            <p className="text-xs text-slate-400">{t.settings.showMonitorsDesc}</p>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.showMonitors}
+            onChange={(e) =>
+              onChangeSettings({ ...settings, showMonitors: e.target.checked })
+            }
+            className="h-4 w-4 accent-sky-400"
+          />
+        </label>
+
+        <label className="flex items-center justify-between border-t border-white/10 pt-4">
+          <div>
+            <p className="text-sm font-medium text-white">{t.settings.showDisks}</p>
+            <p className="text-xs text-slate-400">{t.settings.showDisksDesc}</p>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.showDisks}
+            onChange={(e) =>
+              onChangeSettings({ ...settings, showDisks: e.target.checked })
+            }
+            className="h-4 w-4 accent-sky-400"
+          />
+        </label>
       </GlassCard>
 
       {/* 5. Hakkında */}
       <GlassCard className="space-y-3">
         <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
           <Info className="h-4 w-4 text-slate-300" />
-          <span>Hakkında</span>
+          <span>{t.settings.aboutSection}</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
@@ -320,7 +429,7 @@ export function Settings({
             <p className="text-sm font-medium text-white tabular-nums">
               Optima v{appVersion}
             </p>
-            <p>Açık kaynaklı, hafif Windows sistem analiz aracı · MIT Lisansı</p>
+            <p>{t.settings.aboutDesc}</p>
           </div>
 
           <button
@@ -336,7 +445,7 @@ export function Settings({
             }}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
           >
-            <span>GitHub Deposu</span>
+            <span>{t.settings.githubRepo}</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </button>
         </div>

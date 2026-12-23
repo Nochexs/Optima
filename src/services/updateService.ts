@@ -1,7 +1,13 @@
 import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
-import type { AppUpdateRecord, UpdateCheckResult, UpdateMode } from '../types';
+import type {
+  AppHotfixRecord,
+  AppUpdateRecord,
+  LanguageCode,
+  UpdateCheckResult,
+  UpdateMode,
+} from '../types';
 
 export const CURRENT_APP_VERSION = '1.0.0';
 
@@ -61,9 +67,10 @@ export function getUpdateMode(
   return 'none';
 }
 
-/** Supabase app_updates tablosundan en güncel sürüm kaydını kontrol eder */
+/** Sunucu app_updates ve app_hotfixes tablolarından en güncel sürüm/derleme kaydını kontrol eder */
 export async function checkForUpdates(
   explicitCurrentVersion?: string,
+  lang: LanguageCode = 'tr',
 ): Promise<UpdateCheckResult> {
   const currentVersion = explicitCurrentVersion ?? (await getCurrentAppVersion());
 
@@ -82,7 +89,7 @@ export async function checkForUpdates(
   const { data, error } = await supabase
     .from('app_updates')
     .select(
-      'id, version, title, changelog, download_url, is_mandatory, blocked_versions, created_at',
+      'id, version, title, changelog, changelog_tr, changelog_en, download_url, is_mandatory, blocked_versions, build_hash, hotfix_notes, created_at',
     )
     .order('created_at', { ascending: false })
     .limit(1)
@@ -117,20 +124,35 @@ export async function checkForUpdates(
     : [];
   let mode = getUpdateMode(currentVersion, latest.version, blocked);
   let isHotfix = false;
+  let hotfixRecord: AppHotfixRecord | null = null;
 
-  // Sürüm numarası aynı olsa bile (ör. v1.0.0 UI düzeltmesi) GitHub'daki SHA-256 farklıysa güncelleme algıla
+  // Sürüm numarası aynıysa ayrı app_hotfixes tablosundan + GitHub digest ile ufak derleme kontrolü yap
   if (
     mode === 'none' &&
     compareVersions(latest.version, currentVersion) === 0 &&
     isTauriRuntime()
   ) {
     try {
-      const [localHash, remoteHash] = await Promise.all([
+      const [{ data: hfData }, localHash] = await Promise.all([
+        supabase
+          .from('app_hotfixes')
+          .select(
+            'id, version, build_hash, title_tr, title_en, notes_tr, notes_en, download_url, created_at',
+          )
+          .eq('version', currentVersion)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
         invoke<string>('get_current_exe_sha256'),
-        invoke<string | null>('get_remote_exe_sha256', {
-          downloadUrl: latest.download_url,
-        }),
       ]);
+
+      hotfixRecord = (hfData as AppHotfixRecord | null) ?? null;
+
+      const remoteHash = hotfixRecord?.build_hash?.trim()
+        ? hotfixRecord.build_hash.trim()
+        : await invoke<string | null>('get_remote_exe_sha256', {
+            downloadUrl: hotfixRecord?.download_url || latest.download_url,
+          });
 
       if (
         remoteHash &&
@@ -147,22 +169,37 @@ export async function checkForUpdates(
 
   const isBlocked = mode === 'rollback';
 
+  const hotfixTitle = hotfixRecord
+    ? lang === 'en'
+      ? hotfixRecord.title_en
+      : hotfixRecord.title_tr
+    : lang === 'en'
+      ? `${latest.title} (New Build)`
+      : `${latest.title} (Yeni Derleme)`;
+
+  const hotfixNotes = hotfixRecord
+    ? (lang === 'en' ? hotfixRecord.notes_en : hotfixRecord.notes_tr)
+    : latest.changelog;
+
   return {
     mode,
     currentVersion,
     hasUpdate: mode !== 'none',
     isHotfix,
+    hotfix: hotfixRecord,
     isBlocked,
     isMandatory: latest.is_mandatory || isBlocked,
     latest: isHotfix
       ? {
           ...latest,
-          title: `${latest.title} (Yeni Derleme)`,
-          changelog:
-            latest.changelog ||
-            'Aynı sürüm numarası altında yeni bir arayüz/hata düzeltmesi yayınlandı.',
+          title: hotfixTitle,
+          changelog: (hotfixNotes || latest.changelog).replace(/\\n/g, '\n'),
+          download_url: hotfixRecord?.download_url || latest.download_url,
         }
-      : latest,
+      : {
+          ...latest,
+          changelog: (latest.changelog || '').replace(/\\n/g, '\n'),
+        },
   };
 }
 

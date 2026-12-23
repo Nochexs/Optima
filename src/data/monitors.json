@@ -1,0 +1,2002 @@
+[
+  {
+    "id": "asus-rog-swift-oled-pg32ucdm",
+    "brand": "ASUS",
+    "name": "ROG Swift OLED PG32UCDM",
+    "normalizedName": "asus rog swift oled pg32ucdm",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "OLED",
+    "sizeInch": 32
+  },
+  {
+    "id": "asus-rog-swift-oled-pg32ucdp",
+    "brand": "ASUS",
+    "name": "ROG Swift OLED PG32UCDP",
+    "normalizedName": "asus rog swift oled pg32ucdp",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 32
+  },
+  {
+    "id": "asus-rog-swift-oled-pg27aqdm",
+    "brand": "ASUS",
+    "name": "ROG Swift OLED PG27AQDM",
+    "normalizedName": "asus rog swift oled pg27aqdm",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-rog-swift-oled-pg27aqdp",
+    "brand": "ASUS",
+    "name": "ROG Swift OLED PG27AQDP",
+    "normalizedName": "asus rog swift oled pg27aqdp",
+    "resolution": "2560x1440",
+    "refreshHz": 480,
+    "panel": "WOLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-rog-swift-oled-pg34wcdm",
+    "brand": "ASUS",
+    "name": "ROG Swift OLED PG34WCDM",
+    "normalizedName": "asus rog swift oled pg34wcdm",
+    "resolution": "3440x1440",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 34
+  },
+  {
+    "id": "asus-rog-swift-oled-pg39wcdm",
+    "brand": "ASUS",
+    "name": "ROG Swift OLED PG39WCDM",
+    "normalizedName": "asus rog swift oled pg39wcdm",
+    "resolution": "3440x1440",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 39
+  },
+  {
+    "id": "asus-rog-swift-oled-pg42uq",
+    "brand": "ASUS",
+    "name": "ROG Swift OLED PG42UQ",
+    "normalizedName": "asus rog swift oled pg42uq",
+    "resolution": "3840x2160",
+    "refreshHz": 138,
+    "panel": "OLED",
+    "sizeInch": 42
+  },
+  {
+    "id": "asus-rog-swift-pro-pg248qp",
+    "brand": "ASUS",
+    "name": "ROG Swift Pro PG248QP",
+    "normalizedName": "asus rog swift pro pg248qp",
+    "resolution": "1920x1080",
+    "refreshHz": 540,
+    "panel": "TN",
+    "sizeInch": 24
+  },
+  {
+    "id": "asus-rog-swift-pg27aqn",
+    "brand": "ASUS",
+    "name": "ROG Swift PG27AQN",
+    "normalizedName": "asus rog swift pg27aqn",
+    "resolution": "2560x1440",
+    "refreshHz": 360,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-rog-swift-pg259qn",
+    "brand": "ASUS",
+    "name": "ROG Swift PG259QN",
+    "normalizedName": "asus rog swift pg259qn",
+    "resolution": "1920x1080",
+    "refreshHz": 360,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "asus-rog-strix-oled-xg27aqdmg",
+    "brand": "ASUS",
+    "name": "ROG Strix OLED XG27AQDMG",
+    "normalizedName": "asus rog strix oled xg27aqdmg",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-rog-strix-oled-xg27acdng",
+    "brand": "ASUS",
+    "name": "ROG Strix OLED XG27ACDNG",
+    "normalizedName": "asus rog strix oled xg27acdng",
+    "resolution": "2560x1440",
+    "refreshHz": 360,
+    "panel": "QD-OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-rog-strix-xg27acs",
+    "brand": "ASUS",
+    "name": "ROG Strix XG27ACS",
+    "normalizedName": "asus rog strix xg27acs",
+    "resolution": "2560x1440",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-rog-strix-xg27aq",
+    "brand": "ASUS",
+    "name": "ROG Strix XG27AQ",
+    "normalizedName": "asus rog strix xg27aq",
+    "resolution": "2560x1440",
+    "refreshHz": 170,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-rog-strix-xg27aqmr",
+    "brand": "ASUS",
+    "name": "ROG Strix XG27AQMR",
+    "normalizedName": "asus rog strix xg27aqmr",
+    "resolution": "2560x1440",
+    "refreshHz": 300,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-rog-strix-xg259qn",
+    "brand": "ASUS",
+    "name": "ROG Strix XG259QN",
+    "normalizedName": "asus rog strix xg259qn",
+    "resolution": "1920x1080",
+    "refreshHz": 380,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "asus-rog-strix-xg259cm",
+    "brand": "ASUS",
+    "name": "ROG Strix XG259CM",
+    "normalizedName": "asus rog strix xg259cm",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "asus-rog-strix-xg32uq",
+    "brand": "ASUS",
+    "name": "ROG Strix XG32UQ",
+    "normalizedName": "asus rog strix xg32uq",
+    "resolution": "3840x2160",
+    "refreshHz": 160,
+    "panel": "IPS",
+    "sizeInch": 32
+  },
+  {
+    "id": "asus-tuf-gaming-vg27aq3a",
+    "brand": "ASUS",
+    "name": "TUF Gaming VG27AQ3A",
+    "normalizedName": "asus tuf gaming vg27aq3a",
+    "resolution": "2560x1440",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-tuf-gaming-vg27aq",
+    "brand": "ASUS",
+    "name": "TUF Gaming VG27AQ",
+    "normalizedName": "asus tuf gaming vg27aq",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-tuf-gaming-vg27aql3a",
+    "brand": "ASUS",
+    "name": "TUF Gaming VG27AQL3A",
+    "normalizedName": "asus tuf gaming vg27aql3a",
+    "resolution": "2560x1440",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-tuf-gaming-vg279qm",
+    "brand": "ASUS",
+    "name": "TUF Gaming VG279QM",
+    "normalizedName": "asus tuf gaming vg279qm",
+    "resolution": "1920x1080",
+    "refreshHz": 280,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "asus-tuf-gaming-vg249q3a",
+    "brand": "ASUS",
+    "name": "TUF Gaming VG249Q3A",
+    "normalizedName": "asus tuf gaming vg249q3a",
+    "resolution": "1920x1080",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "asus-tuf-gaming-vg249q",
+    "brand": "ASUS",
+    "name": "TUF Gaming VG249Q",
+    "normalizedName": "asus tuf gaming vg249q",
+    "resolution": "1920x1080",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "asus-tuf-gaming-vg259qm",
+    "brand": "ASUS",
+    "name": "TUF Gaming VG259QM",
+    "normalizedName": "asus tuf gaming vg259qm",
+    "resolution": "1920x1080",
+    "refreshHz": 280,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "asus-tuf-gaming-vg28uql1a",
+    "brand": "ASUS",
+    "name": "TUF Gaming VG28UQL1A",
+    "normalizedName": "asus tuf gaming vg28uql1a",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 28
+  },
+  {
+    "id": "asus-tuf-gaming-vg34vql3a",
+    "brand": "ASUS",
+    "name": "TUF Gaming VG34VQL3A",
+    "normalizedName": "asus tuf gaming vg34vql3a",
+    "resolution": "3440x1440",
+    "refreshHz": 180,
+    "panel": "VA",
+    "sizeInch": 34
+  },
+  {
+    "id": "asus-proart-pa279crv",
+    "brand": "ASUS",
+    "name": "ProArt PA279CRV",
+    "normalizedName": "asus proart pa279crv",
+    "resolution": "3840x2160",
+    "refreshHz": 60,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-32gs95ue",
+    "brand": "LG",
+    "name": "UltraGear 32GS95UE",
+    "normalizedName": "lg ultragear 32gs95ue",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 32
+  },
+  {
+    "id": "lg-ultragear-27gs95qe",
+    "brand": "LG",
+    "name": "UltraGear 27GS95QE",
+    "normalizedName": "lg ultragear 27gs95qe",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-27gr95qe",
+    "brand": "LG",
+    "name": "UltraGear 27GR95QE",
+    "normalizedName": "lg ultragear 27gr95qe",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-27gs85q",
+    "brand": "LG",
+    "name": "UltraGear 27GS85Q",
+    "normalizedName": "lg ultragear 27gs85q",
+    "resolution": "2560x1440",
+    "refreshHz": 200,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-27gr83q",
+    "brand": "LG",
+    "name": "UltraGear 27GR83Q",
+    "normalizedName": "lg ultragear 27gr83q",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-27gp850-b",
+    "brand": "LG",
+    "name": "UltraGear 27GP850-B",
+    "normalizedName": "lg ultragear 27gp850-b",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-27gp83b-b",
+    "brand": "LG",
+    "name": "UltraGear 27GP83B-B",
+    "normalizedName": "lg ultragear 27gp83b-b",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-27gl850-b",
+    "brand": "LG",
+    "name": "UltraGear 27GL850-B",
+    "normalizedName": "lg ultragear 27gl850-b",
+    "resolution": "2560x1440",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-27gr93u",
+    "brand": "LG",
+    "name": "UltraGear 27GR93U",
+    "normalizedName": "lg ultragear 27gr93u",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-27gp950-b",
+    "brand": "LG",
+    "name": "UltraGear 27GP950-B",
+    "normalizedName": "lg ultragear 27gp950-b",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-27gn950-b",
+    "brand": "LG",
+    "name": "UltraGear 27GN950-B",
+    "normalizedName": "lg ultragear 27gn950-b",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-27gp750-b",
+    "brand": "LG",
+    "name": "UltraGear 27GP750-B",
+    "normalizedName": "lg ultragear 27gp750-b",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lg-ultragear-24gs60f",
+    "brand": "LG",
+    "name": "UltraGear 24GS60F",
+    "normalizedName": "lg ultragear 24gs60f",
+    "resolution": "1920x1080",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "lg-ultragear-24gn650-b",
+    "brand": "LG",
+    "name": "UltraGear 24GN650-B",
+    "normalizedName": "lg ultragear 24gn650-b",
+    "resolution": "1920x1080",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "lg-ultragear-24gn600-b",
+    "brand": "LG",
+    "name": "UltraGear 24GN600-B",
+    "normalizedName": "lg ultragear 24gn600-b",
+    "resolution": "1920x1080",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "lg-ultragear-32gp850-b",
+    "brand": "LG",
+    "name": "UltraGear 32GP850-B",
+    "normalizedName": "lg ultragear 32gp850-b",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 32
+  },
+  {
+    "id": "lg-ultragear-32gq950-b",
+    "brand": "LG",
+    "name": "UltraGear 32GQ950-B",
+    "normalizedName": "lg ultragear 32gq950-b",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 32
+  },
+  {
+    "id": "lg-ultragear-32gq850-b",
+    "brand": "LG",
+    "name": "UltraGear 32GQ850-B",
+    "normalizedName": "lg ultragear 32gq850-b",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 32
+  },
+  {
+    "id": "lg-ultragear-34gs95qe",
+    "brand": "LG",
+    "name": "UltraGear 34GS95QE",
+    "normalizedName": "lg ultragear 34gs95qe",
+    "resolution": "3440x1440",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 34
+  },
+  {
+    "id": "lg-ultragear-34gn850-b",
+    "brand": "LG",
+    "name": "UltraGear 34GN850-B",
+    "normalizedName": "lg ultragear 34gn850-b",
+    "resolution": "3440x1440",
+    "refreshHz": 160,
+    "panel": "IPS",
+    "sizeInch": 34
+  },
+  {
+    "id": "lg-ultragear-34gp83a-b",
+    "brand": "LG",
+    "name": "UltraGear 34GP83A-B",
+    "normalizedName": "lg ultragear 34gp83a-b",
+    "resolution": "3440x1440",
+    "refreshHz": 160,
+    "panel": "IPS",
+    "sizeInch": 34
+  },
+  {
+    "id": "lg-ultragear-39gs95qe",
+    "brand": "LG",
+    "name": "UltraGear 39GS95QE",
+    "normalizedName": "lg ultragear 39gs95qe",
+    "resolution": "3440x1440",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 39
+  },
+  {
+    "id": "lg-ultragear-45gs95qe",
+    "brand": "LG",
+    "name": "UltraGear 45GS95QE",
+    "normalizedName": "lg ultragear 45gs95qe",
+    "resolution": "3440x1440",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 45
+  },
+  {
+    "id": "lg-ultrafine-27up850-w",
+    "brand": "LG",
+    "name": "UltraFine 27UP850-W",
+    "normalizedName": "lg ultrafine 27up850-w",
+    "resolution": "3840x2160",
+    "refreshHz": 60,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "samsung-odyssey-oled-g8-g80sd",
+    "brand": "Samsung",
+    "name": "Odyssey OLED G8 G80SD",
+    "normalizedName": "samsung odyssey oled g8 g80sd",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 32
+  },
+  {
+    "id": "samsung-odyssey-oled-g8-g85sb",
+    "brand": "Samsung",
+    "name": "Odyssey OLED G8 G85SB",
+    "normalizedName": "samsung odyssey oled g8 g85sb",
+    "resolution": "3440x1440",
+    "refreshHz": 175,
+    "panel": "QD-OLED",
+    "sizeInch": 34
+  },
+  {
+    "id": "samsung-odyssey-oled-g6-g60sd",
+    "brand": "Samsung",
+    "name": "Odyssey OLED G6 G60SD",
+    "normalizedName": "samsung odyssey oled g6 g60sd",
+    "resolution": "2560x1440",
+    "refreshHz": 360,
+    "panel": "QD-OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "samsung-odyssey-oled-g9-g95sc",
+    "brand": "Samsung",
+    "name": "Odyssey OLED G9 G95SC",
+    "normalizedName": "samsung odyssey oled g9 g95sc",
+    "resolution": "5120x1440",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 49
+  },
+  {
+    "id": "samsung-odyssey-oled-g9-g93sc",
+    "brand": "Samsung",
+    "name": "Odyssey OLED G9 G93SC",
+    "normalizedName": "samsung odyssey oled g9 g93sc",
+    "resolution": "5120x1440",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 49
+  },
+  {
+    "id": "samsung-odyssey-neo-g9-57",
+    "brand": "Samsung",
+    "name": "Odyssey Neo G9 57",
+    "normalizedName": "samsung odyssey neo g9 57",
+    "resolution": "7680x2160",
+    "refreshHz": 240,
+    "panel": "Mini-LED",
+    "sizeInch": 57
+  },
+  {
+    "id": "samsung-odyssey-neo-g9-g95na",
+    "brand": "Samsung",
+    "name": "Odyssey Neo G9 G95NA",
+    "normalizedName": "samsung odyssey neo g9 g95na",
+    "resolution": "5120x1440",
+    "refreshHz": 240,
+    "panel": "Mini-LED",
+    "sizeInch": 49
+  },
+  {
+    "id": "samsung-odyssey-neo-g8-g85nb",
+    "brand": "Samsung",
+    "name": "Odyssey Neo G8 G85NB",
+    "normalizedName": "samsung odyssey neo g8 g85nb",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "Mini-LED",
+    "sizeInch": 32
+  },
+  {
+    "id": "samsung-odyssey-neo-g7-g75nb",
+    "brand": "Samsung",
+    "name": "Odyssey Neo G7 G75NB",
+    "normalizedName": "samsung odyssey neo g7 g75nb",
+    "resolution": "3840x2160",
+    "refreshHz": 165,
+    "panel": "Mini-LED",
+    "sizeInch": 32
+  },
+  {
+    "id": "samsung-odyssey-g9-g95c",
+    "brand": "Samsung",
+    "name": "Odyssey G9 G95C",
+    "normalizedName": "samsung odyssey g9 g95c",
+    "resolution": "5120x1440",
+    "refreshHz": 240,
+    "panel": "VA",
+    "sizeInch": 49
+  },
+  {
+    "id": "samsung-odyssey-g7-g70b",
+    "brand": "Samsung",
+    "name": "Odyssey G7 G70B",
+    "normalizedName": "samsung odyssey g7 g70b",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 28
+  },
+  {
+    "id": "samsung-odyssey-g7-32",
+    "brand": "Samsung",
+    "name": "Odyssey G7 32",
+    "normalizedName": "samsung odyssey g7 32",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "VA",
+    "sizeInch": 32
+  },
+  {
+    "id": "samsung-odyssey-g7-27",
+    "brand": "Samsung",
+    "name": "Odyssey G7 27",
+    "normalizedName": "samsung odyssey g7 27",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "VA",
+    "sizeInch": 27
+  },
+  {
+    "id": "samsung-odyssey-g6-g65b",
+    "brand": "Samsung",
+    "name": "Odyssey G6 G65B",
+    "normalizedName": "samsung odyssey g6 g65b",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "VA",
+    "sizeInch": 27
+  },
+  {
+    "id": "samsung-odyssey-g5-g50d",
+    "brand": "Samsung",
+    "name": "Odyssey G5 G50D",
+    "normalizedName": "samsung odyssey g5 g50d",
+    "resolution": "2560x1440",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "samsung-odyssey-g5-g55c",
+    "brand": "Samsung",
+    "name": "Odyssey G5 G55C",
+    "normalizedName": "samsung odyssey g5 g55c",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "VA",
+    "sizeInch": 27
+  },
+  {
+    "id": "samsung-odyssey-g5-34",
+    "brand": "Samsung",
+    "name": "Odyssey G5 34",
+    "normalizedName": "samsung odyssey g5 34",
+    "resolution": "3440x1440",
+    "refreshHz": 165,
+    "panel": "VA",
+    "sizeInch": 34
+  },
+  {
+    "id": "samsung-odyssey-g4-g40b-25",
+    "brand": "Samsung",
+    "name": "Odyssey G4 G40B 25",
+    "normalizedName": "samsung odyssey g4 g40b 25",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "samsung-odyssey-g4-g40b-27",
+    "brand": "Samsung",
+    "name": "Odyssey G4 G40B 27",
+    "normalizedName": "samsung odyssey g4 g40b 27",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "samsung-odyssey-g3-g30d-24",
+    "brand": "Samsung",
+    "name": "Odyssey G3 G30D 24",
+    "normalizedName": "samsung odyssey g3 g30d 24",
+    "resolution": "1920x1080",
+    "refreshHz": 180,
+    "panel": "VA",
+    "sizeInch": 24
+  },
+  {
+    "id": "samsung-odyssey-g3-g30d-27",
+    "brand": "Samsung",
+    "name": "Odyssey G3 G30D 27",
+    "normalizedName": "samsung odyssey g3 g30d 27",
+    "resolution": "1920x1080",
+    "refreshHz": 180,
+    "panel": "VA",
+    "sizeInch": 27
+  },
+  {
+    "id": "samsung-odyssey-g3-g32a",
+    "brand": "Samsung",
+    "name": "Odyssey G3 G32A",
+    "normalizedName": "samsung odyssey g3 g32a",
+    "resolution": "1920x1080",
+    "refreshHz": 165,
+    "panel": "VA",
+    "sizeInch": 24
+  },
+  {
+    "id": "samsung-viewfinity-s8-s80d",
+    "brand": "Samsung",
+    "name": "ViewFinity S8 S80D",
+    "normalizedName": "samsung viewfinity s8 s80d",
+    "resolution": "3840x2160",
+    "refreshHz": 60,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "samsung-smart-monitor-m8-m80d",
+    "brand": "Samsung",
+    "name": "Smart Monitor M8 M80D",
+    "normalizedName": "samsung smart monitor m8 m80d",
+    "resolution": "3840x2160",
+    "refreshHz": 60,
+    "panel": "VA",
+    "sizeInch": 32
+  },
+  {
+    "id": "dell-alienware-aw3225qf",
+    "brand": "Dell",
+    "name": "Alienware AW3225QF",
+    "normalizedName": "dell alienware aw3225qf",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 32
+  },
+  {
+    "id": "dell-alienware-aw2725df",
+    "brand": "Dell",
+    "name": "Alienware AW2725DF",
+    "normalizedName": "dell alienware aw2725df",
+    "resolution": "2560x1440",
+    "refreshHz": 360,
+    "panel": "QD-OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "dell-alienware-aw3423dwf",
+    "brand": "Dell",
+    "name": "Alienware AW3423DWF",
+    "normalizedName": "dell alienware aw3423dwf",
+    "resolution": "3440x1440",
+    "refreshHz": 165,
+    "panel": "QD-OLED",
+    "sizeInch": 34
+  },
+  {
+    "id": "dell-alienware-aw3423dw",
+    "brand": "Dell",
+    "name": "Alienware AW3423DW",
+    "normalizedName": "dell alienware aw3423dw",
+    "resolution": "3440x1440",
+    "refreshHz": 175,
+    "panel": "QD-OLED",
+    "sizeInch": 34
+  },
+  {
+    "id": "dell-alienware-aw2524hf",
+    "brand": "Dell",
+    "name": "Alienware AW2524HF",
+    "normalizedName": "dell alienware aw2524hf",
+    "resolution": "1920x1080",
+    "refreshHz": 500,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "dell-alienware-aw2523hf",
+    "brand": "Dell",
+    "name": "Alienware AW2523HF",
+    "normalizedName": "dell alienware aw2523hf",
+    "resolution": "1920x1080",
+    "refreshHz": 360,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "dell-alienware-aw2521h",
+    "brand": "Dell",
+    "name": "Alienware AW2521H",
+    "normalizedName": "dell alienware aw2521h",
+    "resolution": "1920x1080",
+    "refreshHz": 360,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "dell-alienware-aw2723df",
+    "brand": "Dell",
+    "name": "Alienware AW2723DF",
+    "normalizedName": "dell alienware aw2723df",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "dell-alienware-aw2724dm",
+    "brand": "Dell",
+    "name": "Alienware AW2724DM",
+    "normalizedName": "dell alienware aw2724dm",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "dell-alienware-aw2724hf",
+    "brand": "Dell",
+    "name": "Alienware AW2724HF",
+    "normalizedName": "dell alienware aw2724hf",
+    "resolution": "1920x1080",
+    "refreshHz": 360,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "dell-alienware-aw2721d",
+    "brand": "Dell",
+    "name": "Alienware AW2721D",
+    "normalizedName": "dell alienware aw2721d",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "dell-alienware-aw3821dw",
+    "brand": "Dell",
+    "name": "Alienware AW3821DW",
+    "normalizedName": "dell alienware aw3821dw",
+    "resolution": "3840x1600",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 38
+  },
+  {
+    "id": "dell-g2724d",
+    "brand": "Dell",
+    "name": "G2724D",
+    "normalizedName": "dell g2724d",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "dell-g2723h",
+    "brand": "Dell",
+    "name": "G2723H",
+    "normalizedName": "dell g2723h",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "dell-g2524h",
+    "brand": "Dell",
+    "name": "G2524H",
+    "normalizedName": "dell g2524h",
+    "resolution": "1920x1080",
+    "refreshHz": 280,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "dell-g3223q",
+    "brand": "Dell",
+    "name": "G3223Q",
+    "normalizedName": "dell g3223q",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 32
+  },
+  {
+    "id": "dell-s2721dgf",
+    "brand": "Dell",
+    "name": "S2721DGF",
+    "normalizedName": "dell s2721dgf",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "dell-s2722dgm",
+    "brand": "Dell",
+    "name": "S2722DGM",
+    "normalizedName": "dell s2722dgm",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "VA",
+    "sizeInch": 27
+  },
+  {
+    "id": "dell-s3422dwg",
+    "brand": "Dell",
+    "name": "S3422DWG",
+    "normalizedName": "dell s3422dwg",
+    "resolution": "3440x1440",
+    "refreshHz": 144,
+    "panel": "VA",
+    "sizeInch": 34
+  },
+  {
+    "id": "dell-ultrasharp-u2724de",
+    "brand": "Dell",
+    "name": "UltraSharp U2724DE",
+    "normalizedName": "dell ultrasharp u2724de",
+    "resolution": "2560x1440",
+    "refreshHz": 120,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "dell-ultrasharp-u2723qe",
+    "brand": "Dell",
+    "name": "UltraSharp U2723QE",
+    "normalizedName": "dell ultrasharp u2723qe",
+    "resolution": "3840x2160",
+    "refreshHz": 60,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "dell-ultrasharp-u3223qe",
+    "brand": "Dell",
+    "name": "UltraSharp U3223QE",
+    "normalizedName": "dell ultrasharp u3223qe",
+    "resolution": "3840x2160",
+    "refreshHz": 60,
+    "panel": "IPS",
+    "sizeInch": 32
+  },
+  {
+    "id": "msi-mpg-321urx-qd-oled",
+    "brand": "MSI",
+    "name": "MPG 321URX QD-OLED",
+    "normalizedName": "msi mpg 321urx qd-oled",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 32
+  },
+  {
+    "id": "msi-mag-321upx-qd-oled",
+    "brand": "MSI",
+    "name": "MAG 321UPX QD-OLED",
+    "normalizedName": "msi mag 321upx qd-oled",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 32
+  },
+  {
+    "id": "msi-mpg-271qrx-qd-oled",
+    "brand": "MSI",
+    "name": "MPG 271QRX QD-OLED",
+    "normalizedName": "msi mpg 271qrx qd-oled",
+    "resolution": "2560x1440",
+    "refreshHz": 360,
+    "panel": "QD-OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "msi-mag-271qpx-qd-oled",
+    "brand": "MSI",
+    "name": "MAG 271QPX QD-OLED",
+    "normalizedName": "msi mag 271qpx qd-oled",
+    "resolution": "2560x1440",
+    "refreshHz": 360,
+    "panel": "QD-OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "msi-mag-271qpx-e2",
+    "brand": "MSI",
+    "name": "MAG 271QPX E2",
+    "normalizedName": "msi mag 271qpx e2",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "msi-mpg-341cqpx-qd-oled",
+    "brand": "MSI",
+    "name": "MPG 341CQPX QD-OLED",
+    "normalizedName": "msi mpg 341cqpx qd-oled",
+    "resolution": "3440x1440",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 34
+  },
+  {
+    "id": "msi-meg-342c-qd-oled",
+    "brand": "MSI",
+    "name": "MEG 342C QD-OLED",
+    "normalizedName": "msi meg 342c qd-oled",
+    "resolution": "3440x1440",
+    "refreshHz": 175,
+    "panel": "QD-OLED",
+    "sizeInch": 34
+  },
+  {
+    "id": "msi-mag-274qrf-qd-e2",
+    "brand": "MSI",
+    "name": "MAG 274QRF-QD E2",
+    "normalizedName": "msi mag 274qrf-qd e2",
+    "resolution": "2560x1440",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "msi-mag-274qrf-qd",
+    "brand": "MSI",
+    "name": "MAG 274QRF-QD",
+    "normalizedName": "msi mag 274qrf-qd",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "msi-g274qpf-qd",
+    "brand": "MSI",
+    "name": "G274QPF-QD",
+    "normalizedName": "msi g274qpf-qd",
+    "resolution": "2560x1440",
+    "refreshHz": 170,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "msi-g274qpf-e2",
+    "brand": "MSI",
+    "name": "G274QPF E2",
+    "normalizedName": "msi g274qpf e2",
+    "resolution": "2560x1440",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "msi-g272qpf",
+    "brand": "MSI",
+    "name": "G272QPF",
+    "normalizedName": "msi g272qpf",
+    "resolution": "2560x1440",
+    "refreshHz": 170,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "msi-mag-274upf",
+    "brand": "MSI",
+    "name": "MAG 274UPF",
+    "normalizedName": "msi mag 274upf",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "msi-mpg-274urf-qd",
+    "brand": "MSI",
+    "name": "MPG 274URF QD",
+    "normalizedName": "msi mpg 274urf qd",
+    "resolution": "3840x2160",
+    "refreshHz": 160,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "msi-mag-255xf",
+    "brand": "MSI",
+    "name": "MAG 255XF",
+    "normalizedName": "msi mag 255xf",
+    "resolution": "1920x1080",
+    "refreshHz": 300,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "msi-g255f",
+    "brand": "MSI",
+    "name": "G255F",
+    "normalizedName": "msi g255f",
+    "resolution": "1920x1080",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "msi-g244f-e2",
+    "brand": "MSI",
+    "name": "G244F E2",
+    "normalizedName": "msi g244f e2",
+    "resolution": "1920x1080",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "msi-g2412",
+    "brand": "MSI",
+    "name": "G2412",
+    "normalizedName": "msi g2412",
+    "resolution": "1920x1080",
+    "refreshHz": 170,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "msi-optix-mag251rx",
+    "brand": "MSI",
+    "name": "Optix MAG251RX",
+    "normalizedName": "msi optix mag251rx",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "msi-mag-345cqr",
+    "brand": "MSI",
+    "name": "MAG 345CQR",
+    "normalizedName": "msi mag 345cqr",
+    "resolution": "3440x1440",
+    "refreshHz": 180,
+    "panel": "VA",
+    "sizeInch": 34
+  },
+  {
+    "id": "gigabyte-aorus-fo32u2p",
+    "brand": "Gigabyte",
+    "name": "AORUS FO32U2P",
+    "normalizedName": "gigabyte aorus fo32u2p",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 32
+  },
+  {
+    "id": "gigabyte-aorus-fo32u2",
+    "brand": "Gigabyte",
+    "name": "AORUS FO32U2",
+    "normalizedName": "gigabyte aorus fo32u2",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 32
+  },
+  {
+    "id": "gigabyte-aorus-fo27q3",
+    "brand": "Gigabyte",
+    "name": "AORUS FO27Q3",
+    "normalizedName": "gigabyte aorus fo27q3",
+    "resolution": "2560x1440",
+    "refreshHz": 360,
+    "panel": "QD-OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "gigabyte-aorus-fo27q2",
+    "brand": "Gigabyte",
+    "name": "AORUS FO27Q2",
+    "normalizedName": "gigabyte aorus fo27q2",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "gigabyte-aorus-co49dq",
+    "brand": "Gigabyte",
+    "name": "AORUS CO49DQ",
+    "normalizedName": "gigabyte aorus co49dq",
+    "resolution": "5120x1440",
+    "refreshHz": 144,
+    "panel": "QD-OLED",
+    "sizeInch": 49
+  },
+  {
+    "id": "gigabyte-mo34wqc2",
+    "brand": "Gigabyte",
+    "name": "MO34WQC2",
+    "normalizedName": "gigabyte mo34wqc2",
+    "resolution": "3440x1440",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 34
+  },
+  {
+    "id": "gigabyte-m27q-x",
+    "brand": "Gigabyte",
+    "name": "M27Q-X",
+    "normalizedName": "gigabyte m27q-x",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "gigabyte-m27q-pro",
+    "brand": "Gigabyte",
+    "name": "M27Q Pro",
+    "normalizedName": "gigabyte m27q pro",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "gigabyte-m27q",
+    "brand": "Gigabyte",
+    "name": "M27Q",
+    "normalizedName": "gigabyte m27q",
+    "resolution": "2560x1440",
+    "refreshHz": 170,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "gigabyte-g27q",
+    "brand": "Gigabyte",
+    "name": "G27Q",
+    "normalizedName": "gigabyte g27q",
+    "resolution": "2560x1440",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "gigabyte-gs27q",
+    "brand": "Gigabyte",
+    "name": "GS27Q",
+    "normalizedName": "gigabyte gs27q",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "gigabyte-m27u",
+    "brand": "Gigabyte",
+    "name": "M27U",
+    "normalizedName": "gigabyte m27u",
+    "resolution": "3840x2160",
+    "refreshHz": 160,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "gigabyte-m28u",
+    "brand": "Gigabyte",
+    "name": "M28U",
+    "normalizedName": "gigabyte m28u",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 28
+  },
+  {
+    "id": "gigabyte-m32u",
+    "brand": "Gigabyte",
+    "name": "M32U",
+    "normalizedName": "gigabyte m32u",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 32
+  },
+  {
+    "id": "gigabyte-m32q",
+    "brand": "Gigabyte",
+    "name": "M32Q",
+    "normalizedName": "gigabyte m32q",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 32
+  },
+  {
+    "id": "gigabyte-g24f-2",
+    "brand": "Gigabyte",
+    "name": "G24F 2",
+    "normalizedName": "gigabyte g24f 2",
+    "resolution": "1920x1080",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "gigabyte-g34wqc-a",
+    "brand": "Gigabyte",
+    "name": "G34WQC A",
+    "normalizedName": "gigabyte g34wqc a",
+    "resolution": "3440x1440",
+    "refreshHz": 144,
+    "panel": "VA",
+    "sizeInch": 34
+  },
+  {
+    "id": "gigabyte-aorus-fi27q-x",
+    "brand": "Gigabyte",
+    "name": "AORUS FI27Q-X",
+    "normalizedName": "gigabyte aorus fi27q-x",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "benq-zowie-xl2586x",
+    "brand": "BenQ",
+    "name": "Zowie XL2586X",
+    "normalizedName": "benq zowie xl2586x",
+    "resolution": "1920x1080",
+    "refreshHz": 540,
+    "panel": "TN",
+    "sizeInch": 24
+  },
+  {
+    "id": "benq-zowie-xl2566x",
+    "brand": "BenQ",
+    "name": "Zowie XL2566X+",
+    "normalizedName": "benq zowie xl2566x+",
+    "resolution": "1920x1080",
+    "refreshHz": 400,
+    "panel": "TN",
+    "sizeInch": 24
+  },
+  {
+    "id": "benq-zowie-xl2566k",
+    "brand": "BenQ",
+    "name": "Zowie XL2566K",
+    "normalizedName": "benq zowie xl2566k",
+    "resolution": "1920x1080",
+    "refreshHz": 360,
+    "panel": "TN",
+    "sizeInch": 25
+  },
+  {
+    "id": "benq-zowie-xl2546x",
+    "brand": "BenQ",
+    "name": "Zowie XL2546X",
+    "normalizedName": "benq zowie xl2546x",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "TN",
+    "sizeInch": 24
+  },
+  {
+    "id": "benq-zowie-xl2546k",
+    "brand": "BenQ",
+    "name": "Zowie XL2546K",
+    "normalizedName": "benq zowie xl2546k",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "TN",
+    "sizeInch": 25
+  },
+  {
+    "id": "benq-zowie-xl2540k",
+    "brand": "BenQ",
+    "name": "Zowie XL2540K",
+    "normalizedName": "benq zowie xl2540k",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "TN",
+    "sizeInch": 25
+  },
+  {
+    "id": "benq-zowie-xl2411k",
+    "brand": "BenQ",
+    "name": "Zowie XL2411K",
+    "normalizedName": "benq zowie xl2411k",
+    "resolution": "1920x1080",
+    "refreshHz": 144,
+    "panel": "TN",
+    "sizeInch": 24
+  },
+  {
+    "id": "benq-zowie-xl2746k",
+    "brand": "BenQ",
+    "name": "Zowie XL2746K",
+    "normalizedName": "benq zowie xl2746k",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "TN",
+    "sizeInch": 27
+  },
+  {
+    "id": "benq-zowie-xl2731k",
+    "brand": "BenQ",
+    "name": "Zowie XL2731K",
+    "normalizedName": "benq zowie xl2731k",
+    "resolution": "1920x1080",
+    "refreshHz": 165,
+    "panel": "TN",
+    "sizeInch": 27
+  },
+  {
+    "id": "benq-mobiuz-ex2710q",
+    "brand": "BenQ",
+    "name": "MOBIUZ EX2710Q",
+    "normalizedName": "benq mobiuz ex2710q",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "benq-mobiuz-ex2710u",
+    "brand": "BenQ",
+    "name": "MOBIUZ EX2710U",
+    "normalizedName": "benq mobiuz ex2710u",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "benq-mobiuz-ex2710s",
+    "brand": "BenQ",
+    "name": "MOBIUZ EX2710S",
+    "normalizedName": "benq mobiuz ex2710s",
+    "resolution": "1920x1080",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "benq-mobiuz-ex2510s",
+    "brand": "BenQ",
+    "name": "MOBIUZ EX2510S",
+    "normalizedName": "benq mobiuz ex2510s",
+    "resolution": "1920x1080",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "benq-mobiuz-ex3210u",
+    "brand": "BenQ",
+    "name": "MOBIUZ EX3210U",
+    "normalizedName": "benq mobiuz ex3210u",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 32
+  },
+  {
+    "id": "benq-mobiuz-ex3415r",
+    "brand": "BenQ",
+    "name": "MOBIUZ EX3415R",
+    "normalizedName": "benq mobiuz ex3415r",
+    "resolution": "3440x1440",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 34
+  },
+  {
+    "id": "benq-pd2705u",
+    "brand": "BenQ",
+    "name": "PD2705U",
+    "normalizedName": "benq pd2705u",
+    "resolution": "3840x2160",
+    "refreshHz": 60,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "aoc-agon-pro-ag276qzd2",
+    "brand": "AOC",
+    "name": "AGON Pro AG276QZD2",
+    "normalizedName": "aoc agon pro ag276qzd2",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "aoc-agon-pro-ag276qzd",
+    "brand": "AOC",
+    "name": "AGON Pro AG276QZD",
+    "normalizedName": "aoc agon pro ag276qzd",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "aoc-agon-pro-ag254fg",
+    "brand": "AOC",
+    "name": "AGON Pro AG254FG",
+    "normalizedName": "aoc agon pro ag254fg",
+    "resolution": "1920x1080",
+    "refreshHz": 360,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "aoc-q27g3xmn",
+    "brand": "AOC",
+    "name": "Q27G3XMN",
+    "normalizedName": "aoc q27g3xmn",
+    "resolution": "2560x1440",
+    "refreshHz": 180,
+    "panel": "Mini-LED",
+    "sizeInch": 27
+  },
+  {
+    "id": "aoc-q27g4x",
+    "brand": "AOC",
+    "name": "Q27G4X",
+    "normalizedName": "aoc q27g4x",
+    "resolution": "2560x1440",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "aoc-q27g2s",
+    "brand": "AOC",
+    "name": "Q27G2S",
+    "normalizedName": "aoc q27g2s",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "aoc-24g4x",
+    "brand": "AOC",
+    "name": "24G4X",
+    "normalizedName": "aoc 24g4x",
+    "resolution": "1920x1080",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "aoc-24g2spu",
+    "brand": "AOC",
+    "name": "24G2SPU",
+    "normalizedName": "aoc 24g2spu",
+    "resolution": "1920x1080",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "aoc-24g2u",
+    "brand": "AOC",
+    "name": "24G2U",
+    "normalizedName": "aoc 24g2u",
+    "resolution": "1920x1080",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "aoc-27g4x",
+    "brand": "AOC",
+    "name": "27G4X",
+    "normalizedName": "aoc 27g4x",
+    "resolution": "1920x1080",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "aoc-27g2spu",
+    "brand": "AOC",
+    "name": "27G2SPU",
+    "normalizedName": "aoc 27g2spu",
+    "resolution": "1920x1080",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "aoc-24g2ze",
+    "brand": "AOC",
+    "name": "24G2ZE",
+    "normalizedName": "aoc 24g2ze",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "aoc-c27g2zu",
+    "brand": "AOC",
+    "name": "C27G2ZU",
+    "normalizedName": "aoc c27g2zu",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "VA",
+    "sizeInch": 27
+  },
+  {
+    "id": "aoc-cu34g2xp",
+    "brand": "AOC",
+    "name": "CU34G2XP",
+    "normalizedName": "aoc cu34g2xp",
+    "resolution": "3440x1440",
+    "refreshHz": 180,
+    "panel": "VA",
+    "sizeInch": 34
+  },
+  {
+    "id": "acer-predator-x27u",
+    "brand": "Acer",
+    "name": "Predator X27U",
+    "normalizedName": "acer predator x27u",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "acer-predator-x32-fp",
+    "brand": "Acer",
+    "name": "Predator X32 FP",
+    "normalizedName": "acer predator x32 fp",
+    "resolution": "3840x2160",
+    "refreshHz": 160,
+    "panel": "Mini-LED",
+    "sizeInch": 32
+  },
+  {
+    "id": "acer-predator-xb273u-f",
+    "brand": "Acer",
+    "name": "Predator XB273U F",
+    "normalizedName": "acer predator xb273u f",
+    "resolution": "2560x1440",
+    "refreshHz": 360,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "acer-predator-xb253q-f",
+    "brand": "Acer",
+    "name": "Predator XB253Q F",
+    "normalizedName": "acer predator xb253q f",
+    "resolution": "1920x1080",
+    "refreshHz": 360,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "acer-nitro-xv272u-v",
+    "brand": "Acer",
+    "name": "Nitro XV272U V",
+    "normalizedName": "acer nitro xv272u v",
+    "resolution": "2560x1440",
+    "refreshHz": 170,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "acer-nitro-xv275k-p3",
+    "brand": "Acer",
+    "name": "Nitro XV275K P3",
+    "normalizedName": "acer nitro xv275k p3",
+    "resolution": "3840x2160",
+    "refreshHz": 160,
+    "panel": "Mini-LED",
+    "sizeInch": 27
+  },
+  {
+    "id": "acer-nitro-vg240y-m3",
+    "brand": "Acer",
+    "name": "Nitro VG240Y M3",
+    "normalizedName": "acer nitro vg240y m3",
+    "resolution": "1920x1080",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "acer-nitro-kg241y-s",
+    "brand": "Acer",
+    "name": "Nitro KG241Y S",
+    "normalizedName": "acer nitro kg241y s",
+    "resolution": "1920x1080",
+    "refreshHz": 165,
+    "panel": "VA",
+    "sizeInch": 24
+  },
+  {
+    "id": "hp-omen-transcend-32",
+    "brand": "HP",
+    "name": "OMEN Transcend 32",
+    "normalizedName": "hp omen transcend 32",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 32
+  },
+  {
+    "id": "hp-omen-27qs",
+    "brand": "HP",
+    "name": "OMEN 27qs",
+    "normalizedName": "hp omen 27qs",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "hp-omen-27q",
+    "brand": "HP",
+    "name": "OMEN 27q",
+    "normalizedName": "hp omen 27q",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "hp-omen-27k",
+    "brand": "HP",
+    "name": "OMEN 27k",
+    "normalizedName": "hp omen 27k",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "hp-omen-24",
+    "brand": "HP",
+    "name": "OMEN 24",
+    "normalizedName": "hp omen 24",
+    "resolution": "1920x1080",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "hp-omen-34c",
+    "brand": "HP",
+    "name": "OMEN 34c",
+    "normalizedName": "hp omen 34c",
+    "resolution": "3440x1440",
+    "refreshHz": 165,
+    "panel": "VA",
+    "sizeInch": 34
+  },
+  {
+    "id": "hp-x27q",
+    "brand": "HP",
+    "name": "X27q",
+    "normalizedName": "hp x27q",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lenovo-legion-r25f-30",
+    "brand": "Lenovo",
+    "name": "Legion R25f-30",
+    "normalizedName": "lenovo legion r25f-30",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "VA",
+    "sizeInch": 25
+  },
+  {
+    "id": "lenovo-legion-r25i-30",
+    "brand": "Lenovo",
+    "name": "Legion R25i-30",
+    "normalizedName": "lenovo legion r25i-30",
+    "resolution": "1920x1080",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "lenovo-legion-r27q-30",
+    "brand": "Lenovo",
+    "name": "Legion R27q-30",
+    "normalizedName": "lenovo legion r27q-30",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lenovo-legion-y27q-30",
+    "brand": "Lenovo",
+    "name": "Legion Y27q-30",
+    "normalizedName": "lenovo legion y27q-30",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lenovo-legion-y27qf-30",
+    "brand": "Lenovo",
+    "name": "Legion Y27qf-30",
+    "normalizedName": "lenovo legion y27qf-30",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "lenovo-legion-y25g-30",
+    "brand": "Lenovo",
+    "name": "Legion Y25g-30",
+    "normalizedName": "lenovo legion y25g-30",
+    "resolution": "1920x1080",
+    "refreshHz": 360,
+    "panel": "IPS",
+    "sizeInch": 25
+  },
+  {
+    "id": "viewsonic-xg2431",
+    "brand": "ViewSonic",
+    "name": "XG2431",
+    "normalizedName": "viewsonic xg2431",
+    "resolution": "1920x1080",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "viewsonic-xg271qg",
+    "brand": "ViewSonic",
+    "name": "XG271QG",
+    "normalizedName": "viewsonic xg271qg",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "viewsonic-vx2728j-2k",
+    "brand": "ViewSonic",
+    "name": "VX2728J-2K",
+    "normalizedName": "viewsonic vx2728j-2k",
+    "resolution": "2560x1440",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "viewsonic-vx2428j",
+    "brand": "ViewSonic",
+    "name": "VX2428J",
+    "normalizedName": "viewsonic vx2428j",
+    "resolution": "1920x1080",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 24
+  },
+  {
+    "id": "viewsonic-vx2758a-2k-pro-2",
+    "brand": "ViewSonic",
+    "name": "VX2758A-2K-PRO-2",
+    "normalizedName": "viewsonic vx2758a-2k-pro-2",
+    "resolution": "2560x1440",
+    "refreshHz": 185,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "philips-evnia-32m2n8900",
+    "brand": "Philips",
+    "name": "Evnia 32M2N8900",
+    "normalizedName": "philips evnia 32m2n8900",
+    "resolution": "3840x2160",
+    "refreshHz": 240,
+    "panel": "QD-OLED",
+    "sizeInch": 32
+  },
+  {
+    "id": "philips-evnia-27m2n8500",
+    "brand": "Philips",
+    "name": "Evnia 27M2N8500",
+    "normalizedName": "philips evnia 27m2n8500",
+    "resolution": "2560x1440",
+    "refreshHz": 360,
+    "panel": "QD-OLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "philips-evnia-34m2c8600",
+    "brand": "Philips",
+    "name": "Evnia 34M2C8600",
+    "normalizedName": "philips evnia 34m2c8600",
+    "resolution": "3440x1440",
+    "refreshHz": 175,
+    "panel": "QD-OLED",
+    "sizeInch": 34
+  },
+  {
+    "id": "philips-evnia-27m2n5500",
+    "brand": "Philips",
+    "name": "Evnia 27M2N5500",
+    "normalizedName": "philips evnia 27m2n5500",
+    "resolution": "2560x1440",
+    "refreshHz": 180,
+    "panel": "IPS",
+    "sizeInch": 27
+  },
+  {
+    "id": "corsair-xeneon-27qhd240",
+    "brand": "Corsair",
+    "name": "XENEON 27QHD240",
+    "normalizedName": "corsair xeneon 27qhd240",
+    "resolution": "2560x1440",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 27
+  },
+  {
+    "id": "corsair-xeneon-flex-45wqhd240",
+    "brand": "Corsair",
+    "name": "XENEON FLEX 45WQHD240",
+    "normalizedName": "corsair xeneon flex 45wqhd240",
+    "resolution": "3440x1440",
+    "refreshHz": 240,
+    "panel": "WOLED",
+    "sizeInch": 45
+  },
+  {
+    "id": "corsair-xeneon-32uhd144-a",
+    "brand": "Corsair",
+    "name": "XENEON 32UHD144-A",
+    "normalizedName": "corsair xeneon 32uhd144-a",
+    "resolution": "3840x2160",
+    "refreshHz": 144,
+    "panel": "IPS",
+    "sizeInch": 32
+  },
+  {
+    "id": "razer-raptor-27-165hz",
+    "brand": "Razer",
+    "name": "Raptor 27 165Hz",
+    "normalizedName": "razer raptor 27 165hz",
+    "resolution": "2560x1440",
+    "refreshHz": 165,
+    "panel": "IPS",
+    "sizeInch": 27
+  }
+]

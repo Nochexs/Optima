@@ -48,6 +48,7 @@ pub fn get_current_exe_sha256() -> Result<String, String> {
 #[derive(Debug, Deserialize)]
 struct GithubAssetInfo {
     name: String,
+    size: Option<u64>,
     digest: Option<String>,
 }
 
@@ -56,27 +57,23 @@ struct GithubReleaseInfo {
     assets: Vec<GithubAssetInfo>,
 }
 
-/// GitHub Releases API'den belirtilen sürümdeki Optima.exe dosyasının SHA-256 özetini çeker.
-/// Böylece sürüm numarası değişmese bile (v1.0.0 hotfix) yeni derleme tek istekte anlaşılır.
-#[tauri::command]
-pub async fn get_remote_exe_sha256(download_url: String) -> Result<Option<String>, String> {
-    // URL formatı: https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>
-    let stripped = download_url
-        .strip_prefix("https://github.com/")
-        .ok_or_else(|| "Geçersiz GitHub indirme adresi.".to_string())?;
+/// GitHub Releases URL'sinden (owner, repo, tag, asset_name) ayrıştırır
+fn parse_github_asset_url(download_url: &str) -> Option<(&str, &str, &str, &str)> {
+    let stripped = download_url.strip_prefix("https://github.com/")?;
     let parts: Vec<&str> = stripped.split('/').collect();
     if parts.len() < 6 || parts[2] != "releases" || parts[3] != "download" {
-        return Ok(None);
+        return None;
     }
+    Some((parts[0], parts[1], parts[4], parts[5]))
+}
 
-    let owner = parts[0];
-    let repo = parts[1];
-    let tag = parts[4];
-    let asset_name = parts[5];
+/// GitHub Releases API üzerinden asset bilgisini (size + sha256 digest) tek JSON çağrısıyla çeker
+async fn fetch_github_asset_info(download_url: &str) -> Result<Option<GithubAssetInfo>, String> {
+    let Some((owner, repo, tag, asset_name)) = parse_github_asset_url(download_url) else {
+        return Ok(None);
+    };
 
-    let api_url =
-        format!("https://api.github.com/repos/{owner}/{repo}/releases/tags/{tag}");
-
+    let api_url = format!("https://api.github.com/repos/{owner}/{repo}/releases/tags/{tag}");
     let client = reqwest::Client::builder()
         .user_agent("Optima-Updater/1.0")
         .build()
@@ -100,17 +97,25 @@ pub async fn get_remote_exe_sha256(download_url: String) -> Result<Option<String
     let release: GithubReleaseInfo = serde_json::from_str(&body)
         .map_err(|e| format!("GitHub yanıtı çözümlenemedi: {e}"))?;
 
-    let hash = release
+    Ok(release
         .assets
         .into_iter()
-        .find(|a| a.name.eq_ignore_ascii_case(asset_name))
-        .and_then(|a| a.digest)
-        .map(|d| d.strip_prefix("sha256:").unwrap_or(&d).to_lowercase());
-
-    Ok(hash)
+        .find(|a| a.name.eq_ignore_ascii_case(asset_name)))
 }
 
-/// HTTP HEAD isteğiyle uzak Optima.exe dosyasının gerçek byte boyutunu alır
+/// GitHub Releases API'den belirtilen sürümdeki Optima.exe dosyasının SHA-256 özetini çeker.
+/// Böylece sürüm numarası değişmese bile (v1.0.0 hotfix) yeni derleme tek istekte anlaşılır.
+#[tauri::command]
+pub async fn get_remote_exe_sha256(download_url: String) -> Result<Option<String>, String> {
+    let asset = fetch_github_asset_info(&download_url).await?;
+    Ok(asset
+        .and_then(|a| a.digest)
+        .map(|d| d.strip_prefix("sha256:").unwrap_or(&d).to_lowercase()))
+}
+
+/// Uzak Optima.exe dosyasının gerçek byte boyutunu alır.
+/// GitHub API rate limitine takılmamak için önce HEAD (Content-Length),
+/// sonra Range: bytes=0-0 (Content-Range), son çare GitHub API kullanır.
 #[tauri::command]
 pub async fn get_update_file_size(url: String) -> Result<u64, String> {
     let client = reqwest::Client::builder()
@@ -118,33 +123,72 @@ pub async fn get_update_file_size(url: String) -> Result<u64, String> {
         .build()
         .map_err(|e| format!("HTTP istemcisi oluşturulamadı: {e}"))?;
 
-    let response = client
+    // 1. Doğrudan HEAD isteği (en hızlı, rate limit yok)
+    if let Ok(response) = client
         .head(&url)
         .header(USER_AGENT, "Optima-Updater/1.0")
+        .header(reqwest::header::ACCEPT_ENCODING, "identity")
         .send()
         .await
-        .map_err(|e| format!("Dosya boyutu alınamadı: {e}"))?;
-
-    if !response.status().is_success() {
-        return Err(format!("Sunucu hata döndürdü: {}", response.status()));
+    {
+        if response.status().is_success() {
+            if let Some(len) = response
+                .headers()
+                .get(reqwest::header::CONTENT_LENGTH)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|s| s.parse::<u64>().ok())
+                .filter(|&n| n > 0)
+            {
+                return Ok(len);
+            }
+            if let Some(len) = response.content_length().filter(|&n| n > 0) {
+                return Ok(len);
+            }
+        }
     }
 
-    if let Some(len) = response.content_length() {
-        return Ok(len);
+    // 2. Yedek: 1 byte Range isteği ile Content-Range başlığından toplam boyutu oku
+    if let Ok(response) = client
+        .get(&url)
+        .header(USER_AGENT, "Optima-Updater/1.0")
+        .header(reqwest::header::RANGE, "bytes=0-0")
+        .header(reqwest::header::ACCEPT_ENCODING, "identity")
+        .send()
+        .await
+    {
+        if let Some(total) = response
+            .headers()
+            .get(reqwest::header::CONTENT_RANGE)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|cr| cr.rsplit('/').next())
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .filter(|&n| n > 0)
+        {
+            return Ok(total);
+        }
     }
 
-    response
-        .headers()
-        .get(reqwest::header::CONTENT_LENGTH)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.parse::<u64>().ok())
-        .ok_or_else(|| "Content-Length başlığı bulunamadı.".to_string())
+    // 3. Son çare: GitHub Releases API `size` alanı
+    if let Ok(Some(asset)) = fetch_github_asset_info(&url).await {
+        if let Some(size) = asset.size.filter(|&n| n > 0) {
+            return Ok(size);
+        }
+    }
+
+    Err("Dosya boyutu alınamadı.".to_string())
 }
 
 /// Yeni Optima.exe dosyasını %TEMP%\optima_new.exe yoluna stream ederek indirir,
 /// eski çalışan dosyanın üzerine sessizce yazar, uygulamayı kapatıp yenisini otomatik başlatır.
 #[tauri::command]
 pub async fn download_and_run_update(app: AppHandle, url: String) -> Result<(), String> {
+    // Canlı testte (npm run tauri dev) debug binary'sinin eski release ile ezilmesini engelle
+    if cfg!(debug_assertions) {
+        return Err(
+            "Geliştirme (DEV) modunda kendini güncelleme güvenlik nedeniyle devre dışıdır.".to_string(),
+        );
+    }
+
     let client = reqwest::Client::builder()
         .user_agent("Optima-Updater/1.0")
         .build()

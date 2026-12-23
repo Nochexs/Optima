@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { RefreshCw } from 'lucide-react';
 import { ConsentModal } from './components/ConsentModal';
 import { ShortcutModal } from './components/ShortcutModal';
 import { Sidebar } from './components/Sidebar';
 import { SplashLoader } from './components/SplashLoader';
 import { TitleBar } from './components/TitleBar';
 import { UpdateModal } from './components/UpdateModal';
+import { getTranslations } from './i18n/translations';
+import { Benchmark } from './pages/Benchmark';
 import { Dashboard } from './pages/Dashboard';
+import { Feedback } from './pages/Feedback';
 import { Health } from './pages/Health';
 import { Settings } from './pages/Settings';
 import { Upgrades } from './pages/Upgrades';
@@ -40,12 +44,21 @@ const INITIAL_SNAPSHOT: SystemSnapshot = {
   cpuUsagePercent: 0,
   ramTotalGb: 0,
   ramUsedGb: 0,
+  ramDetails: null,
   gpuName: 'Yükleniyor...',
   disks: [],
+  monitors: [],
+  appUsage: {
+    cpuPercent: 0,
+    ramMb: 0,
+    gpuPercent: null,
+  },
   sensors: {
     status: 'sidecar_unavailable',
     cpuTempC: null,
     gpuTempC: null,
+    gpuFanPercent: null,
+    gpuFanRpm: null,
     cpuVoltageV: null,
     smartDisks: [],
   },
@@ -69,6 +82,7 @@ export default function App() {
   );
   const [snapshot, setSnapshot] = useState<SystemSnapshot>(INITIAL_SNAPSHOT);
   const [activeUpdate, setActiveUpdate] = useState<UpdateCheckResult | null>(null);
+  const [pendingHotfix, setPendingHotfix] = useState<UpdateCheckResult | null>(null);
   const [showConsent, setShowConsent] = useState(false);
   const [savingConsent, setSavingConsent] = useState(false);
   const [consentMessage, setConsentMessage] = useState('');
@@ -76,27 +90,38 @@ export default function App() {
   const [creatingShortcut, setCreatingShortcut] = useState(false);
   const [shortcutError, setShortcutError] = useState('');
 
+  const t = getTranslations(profile.settings.language);
+
   // 1. Açılış akışı: user.json oku -> güncelleme kontrolü -> ilk sistem özeti
   useEffect(() => {
     let active = true;
 
     const bootstrap = async () => {
       try {
-        setBootStatus('Kullanıcı profili okunuyor...');
+        setBootStatus(t.boot.loadingProfile);
         const { profile: loadedProfile, isFirstRun } = await loadUserProfile();
         if (!active) return;
         setProfile(loadedProfile);
+        const bootT = getTranslations(loadedProfile.settings.language);
 
         // Güncelleme kontrolü (internet yoksa veya hata alırsa uygulamayı kilitlemez)
         if (loadedProfile.settings.checkUpdatesOnLaunch) {
-          setBootStatus('Güncellemeler kontrol ediliyor...');
-          const updateRes = await withTimeout(checkForUpdates(), 4000);
+          setBootStatus(bootT.boot.checkingUpdates);
+          const updateRes = await withTimeout(
+            checkForUpdates(undefined, loadedProfile.settings.language),
+            4000,
+          );
           if (active && updateRes && updateRes.mode !== 'none' && updateRes.latest) {
-            setActiveUpdate(updateRes);
+            if (updateRes.isHotfix && !updateRes.isMandatory) {
+              // Ufak derlemelerde büyük pencereyi otomatik açma; yalnızca rozet göster
+              setPendingHotfix(updateRes);
+            } else {
+              setActiveUpdate(updateRes);
+            }
           }
         }
 
-        setBootStatus('Sistem bilgileri okunuyor...');
+        setBootStatus(bootT.boot.loadingSystem);
         const initialSnap = await fetchSystemSnapshot().catch(() => INITIAL_SNAPSHOT);
         if (!active) return;
         setSnapshot(initialSnap);
@@ -126,7 +151,8 @@ export default function App() {
         if (isFirstRun || loadedProfile.consent === null) {
           setShowConsent(true);
         } else if (loadedProfile.consent === true) {
-          // Onay önceden verilmişse arka planda eksik donanım kontrolünü çalıştır
+          // Onay önceden verilmişse güncel monitör/sistem özetini ve eksik donanım kontrolünü arka planda işle
+          void sendTelemetry(initialSnap, loadedProfile.device_id);
           void checkAndReportMissingHardware(initialSnap, loadedProfile).then(
             (updated) => {
               if (active) setProfile(updated);
@@ -261,22 +287,22 @@ export default function App() {
     await saveUserProfile(nextProfile);
 
     if (consent) {
-      setConsentMessage('Anonim veri gönderiliyor...');
+      setConsentMessage(t.settings.sendingAnon);
       const res = await sendTelemetry(snapshot, nextProfile.device_id);
       if (res.ok) {
-        setConsentMessage('Anonim sistem özeti sunucuya kaydedildi.');
+        setConsentMessage(t.settings.sentAnon);
       } else {
-        setConsentMessage(`Gönderim hatası: ${res.error}`);
+        setConsentMessage(t.settings.sendAnonError(res.error ?? ''));
       }
       const afterReport = await checkAndReportMissingHardware(snapshot, nextProfile);
       setProfile(afterReport);
     } else {
-      setConsentMessage('Veri paylaşımı kapatılıyor, sunucudaki kayıt siliniyor...');
+      setConsentMessage(t.settings.deletingAnon);
       const delRes = await deleteTelemetry(nextProfile.device_id);
       if (delRes.ok) {
-        setConsentMessage('Veri paylaşımı kapatıldı ve sunucudaki kaydınız silindi.');
+        setConsentMessage(t.settings.deletedAnon);
       } else {
-        setConsentMessage(`Veri paylaşımı kapatıldı (silme uyarısı: ${delRes.error}).`);
+        setConsentMessage(t.settings.deleteAnonWarn(delRes.error ?? ''));
       }
     }
   };
@@ -284,7 +310,7 @@ export default function App() {
   if (booting) {
     return (
       <div className="flex h-screen flex-col overflow-hidden bg-[#0b0d10]">
-        <TitleBar title="Optima" />
+        <TitleBar title="Optima" t={t} />
         <div className="relative flex-1">
           <SplashLoader statusText={bootStatus} />
         </div>
@@ -293,11 +319,20 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden text-slate-100">
-      <TitleBar title="Optima" />
+    <div
+      data-density={profile.settings.cardDensity}
+      className="flex h-screen flex-col overflow-hidden text-slate-100"
+    >
+      <TitleBar title="Optima" t={t} />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <Sidebar activePage={activePage} onSelect={setActivePage} />
+        <Sidebar
+          activePage={activePage}
+          hasPendingUpdate={Boolean(pendingHotfix)}
+          appUsage={snapshot.appUsage}
+          t={t}
+          onSelect={setActivePage}
+        />
 
         <main className="min-h-0 flex-1 overflow-y-auto p-8">
           <div className="mx-auto max-w-4xl">
@@ -305,16 +340,38 @@ export default function App() {
               <Dashboard
                 snapshot={snapshot}
                 tempUnit={profile.settings.tempUnit}
+                cardDensity={profile.settings.cardDensity}
+                showMonitors={profile.settings.showMonitors}
+                showDisks={profile.settings.showDisks}
+                t={t}
               />
             )}
             {activePage === 'health' && (
-              <Health snapshot={snapshot} tempUnit={profile.settings.tempUnit} />
+              <Health
+                snapshot={snapshot}
+                tempUnit={profile.settings.tempUnit}
+                t={t}
+              />
             )}
-            {activePage === 'upgrades' && <Upgrades snapshot={snapshot} />}
+            {activePage === 'upgrades' && (
+              <Upgrades
+                snapshot={snapshot}
+                cardDensity={profile.settings.cardDensity}
+                t={t}
+              />
+            )}
+            {activePage === 'benchmark' && (
+              <Benchmark snapshot={snapshot} t={t} />
+            )}
+            {activePage === 'feedback' && (
+              <Feedback osVersion={snapshot.osVersion} t={t} />
+            )}
             {activePage === 'settings' && (
               <Settings
                 profile={profile}
                 consentMessage={consentMessage}
+                pendingHotfix={pendingHotfix}
+                t={t}
                 onChangeSettings={(next) => void handleSettingsChange(next)}
                 onToggleConsent={(val) => void handleConsentToggle(val)}
                 onOpenUpdateModal={setActiveUpdate}
@@ -330,7 +387,11 @@ export default function App() {
           mode={activeUpdate.mode}
           currentVersion={activeUpdate.currentVersion}
           update={activeUpdate.latest}
+          isHotfix={activeUpdate.isHotfix}
+          hotfix={activeUpdate.hotfix}
+          lang={profile.settings.language}
           isMandatory={activeUpdate.isMandatory}
+          t={t}
           onClose={() => setActiveUpdate(null)}
         />
       )}
@@ -339,6 +400,7 @@ export default function App() {
       {showConsent && !activeUpdate && (
         <ConsentModal
           busy={savingConsent}
+          t={t}
           onAccept={() => void handleConsentAccept()}
           onDecline={() => void handleConsentDecline()}
         />
@@ -349,9 +411,23 @@ export default function App() {
         <ShortcutModal
           busy={creatingShortcut}
           error={shortcutError}
+          t={t}
           onAccept={() => void handleShortcutAccept()}
           onDecline={() => void handleShortcutDecline()}
         />
+      )}
+
+      {/* Yalnızca geliştirme (DEV) modunda görünen mini Hot-Reload butonu */}
+      {import.meta.env.DEV && (
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          title="DEV: Arayüzü Yenile"
+          className="fixed bottom-4 right-4 z-50 inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#12151b]/95 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-sky-400/40 hover:text-white"
+        >
+          <RefreshCw className="h-3 w-3" />
+          <span>DEV</span>
+        </button>
       )}
     </div>
   );

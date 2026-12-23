@@ -1,29 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { AlertTriangle, Download, RefreshCw, X } from 'lucide-react';
+import type { AppTranslations } from '../i18n/translations';
 import {
   downloadAndRunUpdate,
   getUpdateFileSize,
 } from '../services/updateService';
-import type { AppUpdateRecord, UpdateProgressPayload } from '../types';
+import type {
+  AppHotfixRecord,
+  AppUpdateRecord,
+  LanguageCode,
+  UpdateProgressPayload,
+} from '../types';
 
 interface UpdateModalProps {
   mode: 'upgrade' | 'rollback';
   currentVersion: string;
   update: AppUpdateRecord;
+  isHotfix?: boolean;
+  hotfix?: AppHotfixRecord | null;
+  lang: LanguageCode;
   isMandatory: boolean;
+  t: AppTranslations;
   onClose: () => void;
 }
 
 const BYTES_PER_KB = 1024;
 const BYTES_PER_MB = 1024 * 1024;
 
-/** Byte değerini MB metnine çevirir */
 function formatMegabytes(bytes: number): string {
   return (bytes / BYTES_PER_MB).toFixed(2);
 }
 
-/** Anlık indirme hızını MB/s veya <1 MB/s ise KB/s biçiminde döndürür */
 function formatSpeed(bytesPerSec: number): string {
   if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return '0 KB/s';
   if (bytesPerSec >= BYTES_PER_MB) {
@@ -32,14 +40,11 @@ function formatSpeed(bytesPerSec: number): string {
   return `${Math.round(bytesPerSec / BYTES_PER_KB)} KB/s`;
 }
 
-/** Kalan süreyi "sn" veya "dk sn kaldı" biçiminde döndürür */
-function formatRemainingTime(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return 'Hesaplanıyor...';
+function formatRemainingTime(seconds: number, t: AppTranslations): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return t.updateModal.calculating;
   const rounded = Math.ceil(seconds);
-  if (rounded < 60) return `${rounded} sn kaldı`;
-  const mins = Math.floor(rounded / 60);
-  const secs = rounded % 60;
-  return `${mins} dk ${secs} sn kaldı`;
+  if (rounded < 60) return t.updateModal.secLeft(rounded);
+  return t.updateModal.minSecLeft(Math.floor(rounded / 60), rounded % 60);
 }
 
 /** Koyu temalı, cam efektli uygulama içi güncelleme ve geri alma penceresi */
@@ -47,7 +52,11 @@ export function UpdateModal({
   mode,
   currentVersion,
   update,
+  isHotfix = false,
+  hotfix = null,
+  lang,
   isMandatory,
+  t,
   onClose,
 }: UpdateModalProps) {
   const [totalBytes, setTotalBytes] = useState<number>(0);
@@ -57,10 +66,8 @@ export function UpdateModal({
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
 
-  // Hız hesaplaması için önceki örnek zaman ve byte bilgisini sakla
   const lastSampleRef = useRef<{ time: number; bytes: number } | null>(null);
 
-  // Modal açıldığında uzak dosyanın gerçek boyutunu HTTP HEAD ile çek
   useEffect(() => {
     let active = true;
     setIsLoadingSize(true);
@@ -70,9 +77,7 @@ export function UpdateModal({
       .then((size) => {
         if (active && size > 0) setTotalBytes(size);
       })
-      .catch(() => {
-        // HEAD boyutu alınamazsa indirme sırasındaki Content-Length kullanılacak
-      })
+      .catch(() => {})
       .finally(() => {
         if (active) setIsLoadingSize(false);
       });
@@ -82,9 +87,9 @@ export function UpdateModal({
     };
   }, [update.download_url]);
 
-  // Rust tarafından yayınlanan "update-progress" event'lerini dinle
   useEffect(() => {
-    const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+    const isTauri =
+      typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
     if (!isTauri) return;
 
     let unlistenFn: (() => void) | undefined;
@@ -106,8 +111,9 @@ export function UpdateModal({
       if (elapsedSec >= 0.25) {
         const deltaBytes = downloaded - prev.bytes;
         const instantSpeed = deltaBytes / elapsedSec;
-        // Titremeyi azaltmak için yumuşatılmış hız ortalaması uygula
-        setSpeedBps((old) => (old > 0 ? old * 0.4 + instantSpeed * 0.6 : instantSpeed));
+        setSpeedBps((old) =>
+          old > 0 ? old * 0.4 + instantSpeed * 0.6 : instantSpeed,
+        );
         lastSampleRef.current = { time: now, bytes: downloaded };
       }
     }).then((unlisten) => {
@@ -136,19 +142,39 @@ export function UpdateModal({
   };
 
   const isRollback = mode === 'rollback';
-  const heading = isRollback ? 'Kararlı Sürüme Dön' : update.title;
+  const heading = isRollback
+    ? t.updateModal.rollbackTitle
+    : isHotfix && hotfix
+      ? lang === 'en'
+        ? hotfix.title_en
+        : hotfix.title_tr
+      : update.title;
+  const changelogText = (
+    isHotfix && hotfix
+      ? lang === 'en'
+        ? hotfix.notes_en || hotfix.notes_tr
+        : hotfix.notes_tr || hotfix.notes_en
+      : lang === 'en'
+        ? update.changelog_en || update.changelog || update.changelog_tr || ''
+        : update.changelog_tr || update.changelog || update.changelog_en || ''
+  )
+    .replace(/\\n/g, '\n')
+    .trim();
+  const badgeText = isHotfix
+    ? `v${currentVersion} · ${t.updateModal.hotfixBadge}`
+    : `v${currentVersion} → v${update.version}`;
   const percent =
     totalBytes > 0
       ? Math.min(100, Math.round((downloadedBytes / totalBytes) * 100))
       : 0;
   const remainingBytes = Math.max(0, totalBytes - downloadedBytes);
-  const etaSeconds = speedBps > 0 && totalBytes > 0 ? remainingBytes / speedBps : 0;
+  const etaSeconds =
+    speedBps > 0 && totalBytes > 0 ? remainingBytes / speedBps : 0;
   const canDismiss = !isMandatory && !isRollback && !isDownloading;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
       <div className="glass-card relative w-full max-w-lg border border-white/15 p-6 shadow-2xl">
-        {/* Üst başlık ve kapatma butonu */}
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -159,18 +185,20 @@ export function UpdateModal({
                     : 'border-sky-400/30 bg-sky-500/15 text-sky-300'
                 }`}
               >
-                v{currentVersion} → v{update.version}
+                {badgeText}
               </span>
               {(isMandatory || isRollback) && (
                 <span className="rounded-full border border-rose-400/30 bg-rose-500/15 px-2 py-0.5 text-[11px] font-medium text-rose-300">
-                  Zorunlu
+                  {t.updateModal.mandatory}
                 </span>
               )}
             </div>
 
             <h3 className="text-lg font-semibold text-white">{heading}</h3>
             {isRollback && (
-              <p className="text-xs text-slate-400">Hedef sürüm: {update.title}</p>
+              <p className="text-xs text-slate-400">
+                {t.updateModal.targetVersion}: {update.title}
+              </p>
             )}
           </div>
 
@@ -178,7 +206,7 @@ export function UpdateModal({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Kapat"
+              aria-label={t.updateModal.close}
               className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
@@ -186,46 +214,40 @@ export function UpdateModal({
           )}
         </div>
 
-        {/* Rollback uyarı kutusu */}
         {isRollback && (
           <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-400/25 bg-amber-500/10 p-3 text-xs text-amber-200">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-            <p>
-              Mevcut sürümünüz (<span className="tabular-nums">v{currentVersion}</span>)
-              engellenen sürümler listesinde yer alıyor. Sistem kararlılığı için önerilen
-              sürüme dönmeniz gerekiyor.
-            </p>
+            <p>{t.updateModal.rollbackWarn(currentVersion)}</p>
           </div>
         )}
 
-        {/* Yapılan değişiklikler (Changelog) */}
         <div className="mt-4">
           <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-            Yapılan Değişiklikler
+            {t.updateModal.changelogTitle}
           </p>
           <div className="mt-2 max-h-36 overflow-y-auto whitespace-pre-line rounded-xl border border-white/10 bg-black/25 p-3 text-xs leading-relaxed text-slate-300">
-            {update.changelog || 'Sürüm notu belirtilmemiş.'}
+            {changelogText || t.updateModal.noChangelog}
           </div>
         </div>
 
-        {/* Boyut ve indirme istatistikleri */}
         <div className="mt-5 space-y-2.5">
           <div className="flex items-center justify-between text-xs text-slate-300 tabular-nums">
             <span>
               {isDownloading
                 ? `${formatMegabytes(downloadedBytes)} / ${
-                    totalBytes > 0 ? `${formatMegabytes(totalBytes)} MB` : 'Bilinmiyor'
+                    totalBytes > 0
+                      ? `${formatMegabytes(totalBytes)} MB`
+                      : t.updateModal.unknownSize
                   }`
                 : isLoadingSize
-                  ? 'Dosya boyutu hesaplanıyor...'
+                  ? t.updateModal.calculatingSize
                   : totalBytes > 0
-                    ? `İndirme boyutu: ${formatMegabytes(totalBytes)} MB`
-                    : 'İndirme boyutu alınamadı'}
+                    ? t.updateModal.downloadSize(formatMegabytes(totalBytes))
+                    : t.updateModal.sizeUnavailable}
             </span>
             <span className="font-semibold text-white">{percent}%</span>
           </div>
 
-          {/* Akıcı ilerleme çubuğu */}
           <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
             <div
               className={`h-full rounded-full transition-all duration-300 ease-out ${
@@ -237,25 +259,24 @@ export function UpdateModal({
             />
           </div>
 
-          {/* Anlık hız ve kalan süre */}
           <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
             <span>
-              Hız: {isDownloading ? formatSpeed(speedBps) : '—'}
+              {t.updateModal.speed}: {isDownloading ? formatSpeed(speedBps) : '—'}
             </span>
             <span>
-              {isDownloading ? formatRemainingTime(etaSeconds) : 'Hazır'}
+              {isDownloading
+                ? formatRemainingTime(etaSeconds, t)
+                : t.updateModal.ready}
             </span>
           </div>
         </div>
 
-        {/* Hata mesajı */}
         {errorMessage && (
           <div className="mt-4 rounded-xl border border-rose-400/25 bg-rose-500/10 p-3 text-xs text-rose-200">
             {errorMessage}
           </div>
         )}
 
-        {/* Eylem butonları */}
         <div className="mt-6 flex items-center justify-end gap-2.5">
           {canDismiss && (
             <button
@@ -263,7 +284,7 @@ export function UpdateModal({
               onClick={onClose}
               className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/10"
             >
-              Sonra Hatırlat
+              {t.updateModal.remindLater}
             </button>
           )}
 
@@ -280,12 +301,16 @@ export function UpdateModal({
             {isDownloading ? (
               <>
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                <span>İndiriliyor...</span>
+                <span>{t.updateModal.downloading}</span>
               </>
             ) : (
               <>
                 <Download className="h-3.5 w-3.5" />
-                <span>{isRollback ? 'Kararlı Sürümü Kur' : 'İndir ve Güncelle'}</span>
+                <span>
+                  {isRollback
+                    ? t.updateModal.installStable
+                    : t.updateModal.downloadAndUpdate}
+                </span>
               </>
             )}
           </button>

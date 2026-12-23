@@ -1,14 +1,26 @@
 // Uygulama genelinde kullanılan TypeScript arayüzleri
 
-export type PageId = 'dashboard' | 'health' | 'upgrades' | 'settings';
+export type PageId =
+  | 'dashboard'
+  | 'health'
+  | 'upgrades'
+  | 'benchmark'
+  | 'feedback'
+  | 'settings';
 
-export type HardwareType = 'cpu' | 'gpu';
+export type FeedbackType = 'bug' | 'suggestion';
+
+export type HardwareType = 'cpu' | 'gpu' | 'monitor';
 
 export type UpdateMode = 'upgrade' | 'rollback' | 'none';
 
 export type TempUnit = 'C' | 'F';
 
 export type ThemeMode = 'dark' | 'light';
+
+export type LanguageCode = 'tr' | 'en';
+
+export type CardDensity = 'comfortable' | 'compact';
 
 export interface DiskInfo {
   name: string;
@@ -31,8 +43,46 @@ export interface SensorSnapshot {
   status: 'ok' | 'sidecar_unavailable' | 'sidecar_error' | string;
   cpuTempC: number | null;
   gpuTempC: number | null;
+  gpuFanPercent: number | null;
+  gpuFanRpm: number | null;
   cpuVoltageV: number | null;
   smartDisks: SmartDiskHealth[];
+}
+
+export interface MonitorInfo {
+  name: string;
+  width: number;
+  height: number;
+  resolution: string;
+  refreshHz: number;
+  sizeInch: number | null;
+  isPrimary: boolean;
+}
+
+export interface AppUsage {
+  cpuPercent: number;
+  ramMb: number;
+  gpuPercent: number | null;
+}
+
+export interface RamDetails {
+  brand: string | null;
+  model: string | null;
+  ddrType: string | null;
+  speedMhz: number | null;
+  sticks: number;
+}
+
+export interface RamCatalogItem {
+  id: string;
+  brand: string;
+  name: string;
+  normalizedName: string;
+  ddrType: 'DDR4' | 'DDR5' | string;
+  capacityGb: number;
+  speedMhz: number;
+  cl: number;
+  score: number;
 }
 
 export interface SystemSnapshot {
@@ -43,8 +93,11 @@ export interface SystemSnapshot {
   cpuUsagePercent: number;
   ramTotalGb: number;
   ramUsedGb: number;
+  ramDetails: RamDetails | null;
   gpuName: string;
   disks: DiskInfo[];
+  monitors: MonitorInfo[];
+  appUsage: AppUsage;
   sensors: SensorSnapshot;
 }
 
@@ -58,9 +111,22 @@ export interface HardwareCatalogItem {
   releaseYear: number;
 }
 
+export interface MonitorCatalogItem {
+  id: string;
+  brand: string;
+  name: string;
+  normalizedName: string;
+  resolution: string;
+  refreshHz: number;
+  panel: string;
+  sizeInch: number;
+}
+
 export interface HardwareDatabaseStatus {
   cpuCount: number;
   gpuCount: number;
+  monitorCount: number;
+  ramCount: number;
   updatedAt: string | null;
   source: 'cache' | 'bundled';
 }
@@ -70,9 +136,13 @@ export interface AppUpdateRecord {
   version: string;
   title: string;
   changelog: string;
+  changelog_tr?: string | null;
+  changelog_en?: string | null;
   download_url: string;
   is_mandatory: boolean;
   blocked_versions: string[];
+  build_hash?: string | null;
+  hotfix_notes?: string | null;
   created_at: string;
 }
 
@@ -81,11 +151,24 @@ export interface UpdateProgressPayload {
   total: number;
 }
 
+export interface AppHotfixRecord {
+  id: string;
+  version: string;
+  build_hash: string | null;
+  title_tr: string;
+  title_en: string;
+  notes_tr: string;
+  notes_en: string;
+  download_url: string;
+  created_at: string;
+}
+
 export interface UpdateCheckResult {
   mode: UpdateMode;
   currentVersion: string;
   hasUpdate: boolean;
   isHotfix?: boolean;
+  hotfix?: AppHotfixRecord | null;
   isBlocked: boolean;
   isMandatory: boolean;
   latest: AppUpdateRecord | null;
@@ -99,15 +182,69 @@ export interface TelemetryPayload {
   gpu_name: string;
   ram_gb: number;
   app_version: string;
+  monitor_name: string | null;
+  monitor_resolution: string | null;
+  monitor_refresh_hz: number | null;
+  monitor_size_inch: number | null;
+  monitor_panel: string | null;
+  monitors: MonitorInfo[];
+  ram_brand: string | null;
+  ram_model: string | null;
+  ram_ddr_type: string | null;
+  ram_speed_mhz: number | null;
+  ram_sticks: number | null;
 }
 
 /** user.json içindeki kullanıcı ayarları şeması */
 export interface UserSettings {
+  language: LanguageCode;
   checkUpdatesOnLaunch: boolean;
   autoStart: boolean;
   pollingIntervalMs: number;
   tempUnit: TempUnit;
   theme: ThemeMode;
+  cardDensity: CardDensity;
+  showMonitors: boolean;
+  showDisks: boolean;
+}
+
+export interface BenchmarkProgress {
+  stage: 'cpu_single' | 'cpu_multi' | 'ram' | 'disk' | 'gpu' | 'done' | string;
+  percent: number;
+}
+
+export interface SystemBenchResult {
+  profileLabel: string;
+  cpuSingleScore: number;
+  cpuSingleOpsPerSec: number;
+  cpuMultiScore: number;
+  cpuMultiOpsPerSec: number;
+  cpuThreadsUsed: number;
+  ramScore: number;
+  ramBandwidthGbS: number;
+  ramBufferMb: number;
+  diskScore: number;
+  diskWriteMbS: number;
+  diskReadMbS: number;
+  diskFileMb: number;
+  durationSec: number;
+  completedAt: string;
+}
+
+export interface BenchmarkResult extends SystemBenchResult {
+  overallScore: number;
+  gpuScore: number;
+  gpuAvgFps: number;
+  gpuLow1Fps: number;
+  gpuTriangles: number;
+  gpuStages?: Array<{
+    id: 'light' | 'standard' | 'heavy';
+    label: string;
+    avgFps: number;
+    low1Fps: number;
+    avgFrameMs: number;
+    score: number;
+  }>;
 }
 
 /** %APPDATA%\com.optima.app\user.json dosya şeması */

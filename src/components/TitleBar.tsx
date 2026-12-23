@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { Minus, Square, Copy, X } from 'lucide-react';
+import type { AppTranslations } from '../i18n/translations';
 
 interface TitleBarProps {
   title?: string;
+  t: AppTranslations;
 }
 
 /** Windows varsayılan başlık çubuğunun yerine geçen koyu temalı özel pencere kontrol çubuğu */
-export function TitleBar({ title = 'Optima' }: TitleBarProps) {
+export function TitleBar({ title = 'Optima', t }: TitleBarProps) {
   const [isMaximized, setIsMaximized] = useState(false);
   const isTauri =
     typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -74,7 +76,7 @@ export function TitleBar({ title = 'Optima' }: TitleBarProps) {
         <button
           type="button"
           onClick={handleMinimize}
-          aria-label="Küçült"
+          aria-label={t.titleBar.minimize}
           className="flex h-full w-11 items-center justify-center text-slate-400 transition hover:bg-white/10 hover:text-white"
         >
           <Minus className="h-3.5 w-3.5" />
@@ -83,7 +85,7 @@ export function TitleBar({ title = 'Optima' }: TitleBarProps) {
         <button
           type="button"
           onClick={handleToggleMaximize}
-          aria-label={isMaximized ? 'Geri Al' : 'Büyüt'}
+          aria-label={isMaximized ? t.titleBar.restore : t.titleBar.maximize}
           className="flex h-full w-11 items-center justify-center text-slate-400 transition hover:bg-white/10 hover:text-white"
         >
           {isMaximized ? (
@@ -96,7 +98,7 @@ export function TitleBar({ title = 'Optima' }: TitleBarProps) {
         <button
           type="button"
           onClick={handleClose}
-          aria-label="Kapat"
+          aria-label={t.titleBar.close}
           className="flex h-full w-11 items-center justify-center text-slate-400 transition hover:bg-rose-500/85 hover:text-white"
         >
           <X className="h-3.5 w-3.5" />

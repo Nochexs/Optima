@@ -1,4 +1,5 @@
 // Optima Tauri v2 ana kütüphane girişi
+mod benchmark;
 mod hardware;
 mod storage;
 mod updater;
@@ -45,8 +46,11 @@ fn open_external_url(url: String) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .manage(hardware::HardwareState::new())
+        .manage(benchmark::BenchmarkState::new())
         .invoke_handler(tauri::generate_handler![
             open_external_url,
+            benchmark::run_system_benchmark,
+            benchmark::cancel_system_benchmark,
             hardware::get_system_snapshot,
             hardware::set_hardware_polling_interval,
             storage::read_user_file,

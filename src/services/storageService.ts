@@ -1,15 +1,26 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { UserProfile, UserSettings } from '../types';
+import type { LanguageCode, UserProfile, UserSettings } from '../types';
 
 const WEB_FALLBACK_KEY = 'optima_user_json_v1';
 
+/** Sistem diline göre varsayılan dili seçer: Türkçe ise 'tr', diğer tüm dillerde 'en' */
+export function detectSystemLanguage(): LanguageCode {
+  if (typeof navigator === 'undefined') return 'en';
+  const lang = (navigator.language || navigator.languages?.[0] || '').toLowerCase();
+  return lang.startsWith('tr') ? 'tr' : 'en';
+}
+
 /** Varsayılan kullanıcı ayarları */
 export const DEFAULT_USER_SETTINGS: UserSettings = {
+  language: detectSystemLanguage(),
   checkUpdatesOnLaunch: true,
   autoStart: false,
   pollingIntervalMs: 2000,
   tempUnit: 'C',
   theme: 'dark',
+  cardDensity: 'comfortable',
+  showMonitors: true,
+  showDisks: true,
 };
 
 /** Tauri çalışma ortamında olup olmadığını kontrol eder */
@@ -57,6 +68,10 @@ function sanitizeUserProfile(raw: Partial<UserProfile> | null | undefined): User
       ? raw.reported_hardware.filter((x): x is string => typeof x === 'string')
       : [],
     settings: {
+      language:
+        rawSettings.language === 'tr' || rawSettings.language === 'en'
+          ? rawSettings.language
+          : detectSystemLanguage(),
       checkUpdatesOnLaunch:
         typeof rawSettings.checkUpdatesOnLaunch === 'boolean'
           ? rawSettings.checkUpdatesOnLaunch
@@ -72,6 +87,16 @@ function sanitizeUserProfile(raw: Partial<UserProfile> | null | undefined): User
           : DEFAULT_USER_SETTINGS.pollingIntervalMs,
       tempUnit: rawSettings.tempUnit === 'F' ? 'F' : 'C',
       theme: rawSettings.theme === 'light' ? 'light' : 'dark',
+      cardDensity:
+        rawSettings.cardDensity === 'compact' ? 'compact' : 'comfortable',
+      showMonitors:
+        typeof rawSettings.showMonitors === 'boolean'
+          ? rawSettings.showMonitors
+          : DEFAULT_USER_SETTINGS.showMonitors,
+      showDisks:
+        typeof rawSettings.showDisks === 'boolean'
+          ? rawSettings.showDisks
+          : DEFAULT_USER_SETTINGS.showDisks,
     },
   };
 }

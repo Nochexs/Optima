@@ -1,24 +1,80 @@
-import { useState } from 'react';
-import { ArrowUpRight, CheckCircle2, Scale, Sparkles } from 'lucide-react';
-import { GlassCard } from '../components/GlassCard';
+import { useMemo, useState } from 'react';
 import {
+  ArrowUpRight,
+  CheckCircle2,
+  Cpu,
+  Gpu,
+  MemoryStick,
+  Monitor,
+  Scale,
+  Search,
+  Sparkles,
+} from 'lucide-react';
+import { GlassCard } from '../components/GlassCard';
+import type { AppTranslations } from '../i18n/translations';
+import {
+  calculateRamScore,
   findCatalogMatch,
+  findMonitorCatalogMatch,
+  findRamCatalogMatch,
   getHardwareCatalog,
+  getMonitorCatalog,
+  getRamCatalog,
   reportMissingHardware,
 } from '../services/hardwareService';
-import type { HardwareCatalogItem, HardwareType, SystemSnapshot } from '../types';
+import type {
+  CardDensity,
+  HardwareCatalogItem,
+  HardwareType,
+  SystemSnapshot,
+} from '../types';
 
 interface UpgradesProps {
   snapshot: SystemSnapshot;
+  cardDensity?: CardDensity;
+  t: AppTranslations;
+}
+
+type CompareMode = 'gpu' | 'cpu' | 'monitor' | 'ram';
+type TierFilter = 'ALL' | 'entry' | 'mid' | 'high' | 'enthusiast';
+type SortMode = 'score' | 'year' | 'name';
+type MonitorResFilter = 'ALL' | '1080p' | '1440p' | '4K' | 'ULTRAWIDE';
+type MonitorSortMode = 'hz' | 'size' | 'name';
+type RamDdrFilter = 'ALL' | 'DDR4' | 'DDR5';
+type RamSortMode = 'score' | 'speed' | 'capacity' | 'name';
+
+/** Çözünürlük string'inden toplam piksel sayısını hesaplar */
+function getPixelCount(res: string): number {
+  const m = /^(\d+)\s*x\s*(\d+)$/i.exec(res.trim());
+  if (!m) return 0;
+  return Number(m[1]) * Number(m[2]);
+}
+
+/** Çözünürlük string'ini filtre kategorisine eşler */
+function classifyResolution(res: string): Exclude<MonitorResFilter, 'ALL'> | 'OTHER' {
+  const m = /^(\d+)\s*x\s*(\d+)$/i.exec(res.trim());
+  if (!m) return 'OTHER';
+  const w = Number(m[1]);
+  const h = Number(m[2]);
+  if (h > 0 && w / h >= 2.1) return 'ULTRAWIDE';
+  if (w >= 3840 || h >= 2160) return '4K';
+  if (w >= 2560 || h >= 1440) return '1440p';
+  if (w >= 1920 || h >= 1080) return '1080p';
+  return 'OTHER';
 }
 
 /** Mevcut donanım ile aday donanımı karşılaştırıp kesin yargı üretir */
 function getUpgradeVerdict(
   currentScore: number | null,
   candidateScore: number,
+  t: AppTranslations,
 ): { badge: string; pctText: string; strong: boolean } {
   if (currentScore === null || currentScore <= 0) {
-    return { badge: 'Öneri', pctText: `Skor ${candidateScore}`, strong: false };
+    return {
+      badge: t.upgrades.badgeSuggestion,
+      pctText: `${t.upgrades.scoreLabel} ${candidateScore}`,
+      strong: false,
+    };
   }
 
   const diff = candidateScore - currentScore;
@@ -26,49 +82,214 @@ function getUpgradeVerdict(
 
   if (diff >= 20) {
     return {
-      badge: 'Kesinlikle Daha Güçlü',
-      pctText: `+${diff} puan (~%${pct} artış)`,
+      badge: t.upgrades.badgeMuchStronger,
+      pctText: t.upgrades.pointsGain(diff, pct),
       strong: true,
     };
   }
   if (diff >= 10) {
     return {
-      badge: 'Belirgin Yükseltme',
-      pctText: `+${diff} puan (~%${pct} artış)`,
+      badge: t.upgrades.badgeStrongUpgrade,
+      pctText: t.upgrades.pointsGain(diff, pct),
       strong: true,
     };
   }
   if (diff > 0) {
     return {
-      badge: 'Hafif Artış',
-      pctText: `+${diff} puan (~%${pct})`,
+      badge: t.upgrades.badgeSlightGain,
+      pctText: t.upgrades.pointsGain(diff, pct),
       strong: false,
     };
   }
   if (diff === 0) {
-    return { badge: 'Eşdeğer Performans', pctText: '0 puan', strong: false };
+    return {
+      badge: t.upgrades.badgeEquivalent,
+      pctText: t.upgrades.pointsOnly(0),
+      strong: false,
+    };
   }
   return {
-    badge: 'Daha Düşük',
-    pctText: `${diff} puan (%${pct})`,
+    badge: t.upgrades.badgeLower,
+    pctText: t.upgrades.pointsLoss(diff, pct),
     strong: false,
   };
 }
 
-/** Donanım skoru bazlı darboğaz analizi, birebir karşılaştırma ve yükseltme önerileri */
-export function Upgrades({ snapshot }: UpgradesProps) {
+/** Donanım skoru bazlı darboğaz analizi, birebir GPU/CPU/Monitör karşılaştırma ve öneriler */
+export function Upgrades({
+  snapshot,
+  cardDensity = 'comfortable',
+  t,
+}: UpgradesProps) {
+  const isCompact = cardDensity === 'compact';
   const [reportStatus, setReportStatus] = useState<string>('');
+  const [compareMode, setCompareMode] = useState<CompareMode>('gpu');
+  const [brandFilter, setBrandFilter] = useState<string>('ALL');
+  const [tierFilter, setTierFilter] = useState<TierFilter>('ALL');
+  const [resFilter, setResFilter] = useState<MonitorResFilter>('ALL');
+  const [sortMode, setSortMode] = useState<SortMode>('score');
+  const [monitorSortMode, setMonitorSortMode] = useState<MonitorSortMode>('hz');
+  const [ddrFilter, setDdrFilter] = useState<RamDdrFilter>('ALL');
+  const [ramSortMode, setRamSortMode] = useState<RamSortMode>('score');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedMonitorIdx, setSelectedMonitorIdx] = useState<number>(() => {
+    const idx = snapshot.monitors.findIndex((m) => m.isPrimary);
+    return idx >= 0 ? idx : 0;
+  });
+
   const cpuMatch = findCatalogMatch('cpu', snapshot.cpuName);
   const gpuMatch = findCatalogMatch('gpu', snapshot.gpuName);
+  const ramMatch = findRamCatalogMatch(snapshot);
+  const ramScore = calculateRamScore(snapshot);
+  const safeMonitorIdx =
+    selectedMonitorIdx >= 0 && selectedMonitorIdx < snapshot.monitors.length
+      ? selectedMonitorIdx
+      : Math.max(
+          0,
+          snapshot.monitors.findIndex((m) => m.isPrimary),
+        );
+  const primaryMonitor = snapshot.monitors[safeMonitorIdx] ?? null;
+  const monitorMatch = primaryMonitor
+    ? findMonitorCatalogMatch(primaryMonitor.name)
+    : null;
 
-  const cpuCatalog = getHardwareCatalog('cpu');
-  const gpuCatalog = getHardwareCatalog('gpu');
+  const cpuCatalog = useMemo(() => getHardwareCatalog('cpu'), []);
+  const gpuCatalog = useMemo(() => getHardwareCatalog('gpu'), []);
+  const monitorCatalog = useMemo(() => getMonitorCatalog(), []);
+  const ramCatalog = useMemo(() => getRamCatalog(), []);
 
-  // Kullanıcıya birebir kıyaslama imkanı için başlangıçta en üst GPU / CPU'yu seç
   const [compareGpuId, setCompareGpuId] = useState<string>(
-    () => gpuCatalog.find((g) => g.id === 'nvidia-rtx-4090')?.id ?? gpuCatalog[0]?.id ?? '',
+    () =>
+      gpuCatalog.find((g) => g.id === 'nvidia-geforce-rtx-4090')?.id ??
+      gpuCatalog[0]?.id ??
+      '',
   );
-  const compareGpu = gpuCatalog.find((g) => g.id === compareGpuId) ?? null;
+  const [compareCpuId, setCompareCpuId] = useState<string>(
+    () =>
+      cpuCatalog.find((c) => c.id.includes('7800x3d'))?.id ??
+      cpuCatalog.find((c) => c.id.includes('9800x3d'))?.id ??
+      cpuCatalog.slice().sort((a, b) => b.score - a.score)[0]?.id ??
+      '',
+  );
+  const [compareMonitorId, setCompareMonitorId] = useState<string>(
+    () => monitorCatalog[0]?.id ?? '',
+  );
+  const [compareRamId, setCompareRamId] = useState<string>(
+    () => ramCatalog.find((r) => r.id.includes('32-6000-cl30'))?.id ?? ramCatalog[0]?.id ?? '',
+  );
+
+  // CPU / GPU aktif kataloğu
+  const activeHwCatalog = compareMode === 'cpu' ? cpuCatalog : gpuCatalog;
+  const activeHwMatch = compareMode === 'cpu' ? cpuMatch : gpuMatch;
+  const selectedHwId = compareMode === 'cpu' ? compareCpuId : compareGpuId;
+  const setSelectedHwId =
+    compareMode === 'cpu' ? setCompareCpuId : setCompareGpuId;
+
+  const availableBrands = useMemo(() => {
+    const source =
+      compareMode === 'monitor'
+        ? monitorCatalog
+        : compareMode === 'ram'
+          ? ramCatalog
+          : activeHwCatalog;
+    const set = new Set<string>();
+    for (const item of source) {
+      if (item.brand) set.add(item.brand);
+    }
+    return Array.from(set).sort();
+  }, [activeHwCatalog, compareMode, monitorCatalog, ramCatalog]);
+
+  const filteredHwCatalog = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return activeHwCatalog
+      .filter((item) => {
+        if (brandFilter !== 'ALL' && item.brand !== brandFilter) return false;
+        if (tierFilter !== 'ALL' && item.tier !== tierFilter) return false;
+        if (!q) return true;
+        return `${item.brand} ${item.name} ${item.releaseYear}`
+          .toLowerCase()
+          .includes(q);
+      })
+      .sort((a, b) => {
+        if (sortMode === 'year') return b.releaseYear - a.releaseYear || b.score - a.score;
+        if (sortMode === 'name') {
+          return `${a.brand} ${a.name}`.localeCompare(`${b.brand} ${b.name}`);
+        }
+        return b.score - a.score;
+      });
+  }, [activeHwCatalog, brandFilter, tierFilter, searchQuery, sortMode]);
+
+  const filteredMonitors = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return monitorCatalog
+      .filter((m) => {
+        if (brandFilter !== 'ALL' && m.brand !== brandFilter) return false;
+        if (resFilter !== 'ALL' && classifyResolution(m.resolution) !== resFilter) {
+          return false;
+        }
+        if (!q) return true;
+        return `${m.brand} ${m.name} ${m.resolution} ${m.panel} ${m.refreshHz}hz`
+          .toLowerCase()
+          .includes(q);
+      })
+      .sort((a, b) => {
+        if (monitorSortMode === 'size') {
+          return b.sizeInch - a.sizeInch || b.refreshHz - a.refreshHz;
+        }
+        if (monitorSortMode === 'name') {
+          return `${a.brand} ${a.name}`.localeCompare(`${b.brand} ${b.name}`);
+        }
+        return b.refreshHz - a.refreshHz || getPixelCount(b.resolution) - getPixelCount(a.resolution);
+      });
+  }, [brandFilter, monitorCatalog, monitorSortMode, resFilter, searchQuery]);
+
+  const filteredRams = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return ramCatalog
+      .filter((r) => {
+        if (brandFilter !== 'ALL' && r.brand !== brandFilter) return false;
+        if (ddrFilter !== 'ALL' && r.ddrType !== ddrFilter) return false;
+        if (!q) return true;
+        return `${r.brand} ${r.name} ${r.ddrType} ${r.speedMhz}mhz ${r.capacityGb}gb cl${r.cl}`
+          .toLowerCase()
+          .includes(q);
+      })
+      .sort((a, b) => {
+        if (ramSortMode === 'speed') return b.speedMhz - a.speedMhz || b.capacityGb - a.capacityGb;
+        if (ramSortMode === 'capacity') return b.capacityGb - a.capacityGb || b.speedMhz - a.speedMhz;
+        if (ramSortMode === 'name') {
+          return `${a.brand} ${a.name}`.localeCompare(`${b.brand} ${b.name}`);
+        }
+        return b.score - a.score;
+      });
+  }, [brandFilter, ddrFilter, ramCatalog, ramSortMode, searchQuery]);
+
+  const compareHwItem = useMemo(() => {
+    const direct = filteredHwCatalog.find((item) => item.id === selectedHwId);
+    if (direct) return direct;
+    return filteredHwCatalog[0] ?? null;
+  }, [filteredHwCatalog, selectedHwId]);
+
+  const compareMonitor = useMemo(() => {
+    const direct = filteredMonitors.find((item) => item.id === compareMonitorId);
+    if (direct) return direct;
+    return filteredMonitors[0] ?? null;
+  }, [compareMonitorId, filteredMonitors]);
+
+  const compareRam = useMemo(() => {
+    const direct = filteredRams.find((item) => item.id === compareRamId);
+    if (direct) return direct;
+    return filteredRams[0] ?? null;
+  }, [compareRamId, filteredRams]);
+
+  const handleModeSwitch = (mode: CompareMode) => {
+    setCompareMode(mode);
+    setBrandFilter('ALL');
+    setTierFilter('ALL');
+    setResFilter('ALL');
+    setDdrFilter('ALL');
+    setSearchQuery('');
+  };
 
   const cpuSuggestions = cpuCatalog
     .filter((item) => !cpuMatch || item.score >= cpuMatch.score + 8)
@@ -80,32 +301,45 @@ export function Upgrades({ snapshot }: UpgradesProps) {
     .sort((a, b) => b.score - a.score)
     .slice(0, 3);
 
-  // CPU - GPU skor farkına göre darboğaz analizi yap
-  let bottleneckTitle = 'Eşleşme Bekleniyor';
-  let bottleneckDesc =
-    'Darboğaz analizi için hem CPU hem GPU donanımınızın katalogda eşleşmesi gerekir.';
+  let bottleneckTitle: string = t.upgrades.waitingMatch;
+  let bottleneckDesc: string = t.upgrades.waitingMatchDesc;
+  let bottleneckTone: 'amber' | 'sky' | 'emerald' | 'slate' = 'slate';
+  let scoreGap: number | null = null;
 
   if (cpuMatch && gpuMatch) {
     const diff = cpuMatch.score - gpuMatch.score;
+    scoreGap = Math.abs(diff);
     if (diff >= 15) {
-      bottleneckTitle = 'GPU Odaklı Darboğaz';
-      bottleneckDesc = `İşlemciniz (${cpuMatch.score}) ekran kartınızdan (${gpuMatch.score}) belirgin şekilde güçlü. En yüksek performans artışı GPU yükseltmesiyle elde edilir.`;
+      bottleneckTitle = t.upgrades.gpuBottleneck;
+      bottleneckDesc = t.upgrades.gpuBottleneckDesc(cpuMatch.score, gpuMatch.score);
+      bottleneckTone = 'amber';
     } else if (diff <= -15) {
-      bottleneckTitle = 'CPU Odaklı Darboğaz';
-      bottleneckDesc = `Ekran kartınız (${gpuMatch.score}) işlemcinizden (${cpuMatch.score}) belirgin şekilde güçlü. CPU yükseltmesi kare hızı kararlılığını artıracaktır.`;
+      bottleneckTitle = t.upgrades.cpuBottleneck;
+      bottleneckDesc = t.upgrades.cpuBottleneckDesc(cpuMatch.score, gpuMatch.score);
+      bottleneckTone = 'sky';
     } else {
-      bottleneckTitle = 'Dengeli Sistem';
-      bottleneckDesc = `CPU (${cpuMatch.score}) ve GPU (${gpuMatch.score}) performans skorları dengeli. Mevcut donanımlarınız birbirini kısıtlamıyor.`;
+      bottleneckTitle = t.upgrades.balanced;
+      bottleneckDesc = t.upgrades.balancedDesc(cpuMatch.score, gpuMatch.score);
+      bottleneckTone = 'emerald';
     }
   }
+
+  const toneBadgeClasses: Record<typeof bottleneckTone, string> = {
+    amber: 'border-amber-400/25 bg-amber-500/10 text-amber-300',
+    sky: 'border-sky-400/25 bg-sky-500/10 text-sky-300',
+    emerald: 'border-emerald-400/25 bg-emerald-500/10 text-emerald-300',
+    slate: 'border-white/10 bg-white/5 text-slate-300',
+  };
 
   const needsRamUpgrade = snapshot.ramTotalGb > 0 && snapshot.ramTotalGb < 16;
 
   const handleReport = async (type: HardwareType, rawName: string) => {
-    setReportStatus('Gönderiliyor...');
+    setReportStatus(t.upgrades.sending);
     const res = await reportMissingHardware(type, rawName);
     setReportStatus(
-      res.ok ? `${type.toUpperCase()} bildirimi iletildi.` : `Hata: ${res.error}`,
+      res.ok
+        ? t.upgrades.reportSent(type.toUpperCase())
+        : t.upgrades.reportError(res.error ?? ''),
     );
   };
 
@@ -115,11 +349,13 @@ export function Upgrades({ snapshot }: UpgradesProps) {
     accentClass: string,
   ) =>
     items.map((item) => {
-      const verdict = getUpgradeVerdict(currentScore, item.score);
+      const verdict = getUpgradeVerdict(currentScore, item.score, t);
       return (
         <div
           key={item.id}
-          className="rounded-xl border border-white/10 bg-black/20 px-3.5 py-3 text-xs"
+          className={`rounded-xl border border-white/10 bg-black/20 text-xs transition hover:border-white/20 ${
+            isCompact ? 'px-3 py-2' : 'px-3.5 py-3'
+          }`}
         >
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -127,7 +363,7 @@ export function Upgrades({ snapshot }: UpgradesProps) {
                 {item.brand} {item.name}
               </p>
               <p className="mt-0.5 text-slate-400 tabular-nums">
-                {item.releaseYear} · Skor {item.score}/100
+                {item.releaseYear} · {t.upgrades.scoreLabel} {item.score}/100
               </p>
             </div>
             <span
@@ -148,114 +384,823 @@ export function Upgrades({ snapshot }: UpgradesProps) {
       );
     });
 
-  // Birebir GPU karşılaştırma sonucu
-  const directVerdict =
-    compareGpu && gpuMatch
-      ? compareGpu.score > gpuMatch.score
-        ? `${compareGpu.brand} ${compareGpu.name}, mevcut ${gpuMatch.name} kartınızdan kesin olarak daha güçlüdür (+${compareGpu.score - gpuMatch.score} puan, ~%${Math.round(((compareGpu.score - gpuMatch.score) / gpuMatch.score) * 100)}).`
-        : compareGpu.score < gpuMatch.score
-          ? `Mevcut ${gpuMatch.name} kartınız, ${compareGpu.brand} ${compareGpu.name} modelinden daha güçlüdür (+${gpuMatch.score - compareGpu.score} puan).`
-          : `${compareGpu.brand} ${compareGpu.name} ile mevcut ${gpuMatch.name} eşdeğer performanstadır.`
+  // Aktif GPU/CPU karşılaştırma farkı
+  const isHwCompare = compareMode === 'gpu' || compareMode === 'cpu';
+  const compareDiff =
+    isHwCompare && compareHwItem && activeHwMatch
+      ? compareHwItem.score - activeHwMatch.score
+      : null;
+  const comparePct =
+    compareDiff !== null && activeHwMatch && activeHwMatch.score > 0
+      ? Math.round((compareDiff / activeHwMatch.score) * 100)
       : null;
 
+  const directVerdict =
+    isHwCompare &&
+    compareHwItem &&
+    activeHwMatch &&
+    compareDiff !== null
+      ? compareMode === 'gpu'
+        ? compareDiff > 0
+          ? t.upgrades.verdictBetter(
+              `${compareHwItem.brand} ${compareHwItem.name}`,
+              activeHwMatch.name,
+              compareDiff,
+              comparePct ?? 0,
+            )
+          : compareDiff < 0
+            ? t.upgrades.verdictLower(
+                activeHwMatch.name,
+                `${compareHwItem.brand} ${compareHwItem.name}`,
+                Math.abs(compareDiff),
+              )
+            : t.upgrades.verdictEqual(
+                `${compareHwItem.brand} ${compareHwItem.name}`,
+                activeHwMatch.name,
+              )
+        : compareDiff > 0
+          ? t.upgrades.verdictCpuBetter(
+              `${compareHwItem.brand} ${compareHwItem.name}`,
+              activeHwMatch.name,
+              compareDiff,
+              comparePct ?? 0,
+            )
+          : compareDiff < 0
+            ? t.upgrades.verdictCpuLower(
+                activeHwMatch.name,
+                `${compareHwItem.brand} ${compareHwItem.name}`,
+                Math.abs(compareDiff),
+              )
+            : t.upgrades.verdictCpuEqual(
+                `${compareHwItem.brand} ${compareHwItem.name}`,
+                activeHwMatch.name,
+              )
+      : null;
+
+  const verdictColorClass =
+    compareDiff === null
+      ? 'text-slate-300 border-white/10 bg-black/20'
+      : compareDiff > 0
+        ? 'text-emerald-300 border-emerald-400/20 bg-emerald-500/5'
+        : compareDiff < 0
+          ? 'text-amber-300 border-amber-400/20 bg-amber-500/5'
+          : 'text-slate-200 border-white/10 bg-white/5';
+
+  // Monitör karşılaştırma sonucu
+  const monitorHzDiff =
+    primaryMonitor && compareMonitor
+      ? compareMonitor.refreshHz - primaryMonitor.refreshHz
+      : null;
+  const monitorResDiff =
+    primaryMonitor && compareMonitor
+      ? getPixelCount(compareMonitor.resolution) -
+        getPixelCount(primaryMonitor.resolution)
+      : 0;
+
   return (
-    <div className="space-y-6">
+    <div className={isCompact ? 'space-y-4' : 'space-y-6'}>
       <header>
-        <h2 className="text-2xl font-semibold text-white">Yükseltme Önerileri</h2>
-        <p className="mt-1 text-sm text-slate-400">
-          Donanım performans skorlarına göre darboğaz analizi, birebir kıyaslama ve önerilen yükseltmeler.
-        </p>
+        <h2 className="text-2xl font-semibold text-white">{t.upgrades.title}</h2>
+        <p className="mt-1 text-sm text-slate-400">{t.upgrades.subtitle}</p>
       </header>
 
-      {/* Darboğaz Analizi Özeti */}
+      {/* 1. Modern Darboğaz Analizi & Denge Çubuğu */}
       <GlassCard>
-        <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
-          <Scale className="h-4 w-4 text-sky-400" />
-          <span>Darboğaz Analizi</span>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
+              <Scale className="h-4 w-4 text-sky-400" />
+              <span>{t.upgrades.bottleneckTitle}</span>
+            </div>
+            <p className="pt-1 text-lg font-semibold text-white">{bottleneckTitle}</p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {scoreGap !== null && (
+              <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-slate-300 tabular-nums">
+                {t.upgrades.balanceGapLabel(scoreGap)}
+              </span>
+            )}
+            <span
+              className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${toneBadgeClasses[bottleneckTone]}`}
+            >
+              {bottleneckTitle}
+            </span>
+          </div>
         </div>
-        <p className="mt-2.5 text-base font-semibold text-white">{bottleneckTitle}</p>
-        <p className="mt-1 text-xs leading-relaxed text-slate-300">{bottleneckDesc}</p>
+
+        <p className="mt-2 text-xs leading-relaxed text-slate-300">{bottleneckDesc}</p>
+
+        {cpuMatch && gpuMatch && (
+          <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-white/10 bg-black/25 p-3.5 sm:grid-cols-2">
+            <div className="space-y-1.5 tabular-nums">
+              <div className="flex items-center justify-between text-xs">
+                <span className="inline-flex items-center gap-1.5 text-slate-300">
+                  <Cpu className="h-3.5 w-3.5 text-sky-400" />
+                  {t.upgrades.balanceCpuLabel}
+                </span>
+                <span className="font-semibold text-white">{cpuMatch.score}/100</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-sky-400 transition-all duration-500"
+                  style={{ width: `${Math.min(100, cpuMatch.score)}%` }}
+                />
+              </div>
+              <p className="truncate text-[11px] text-slate-400">{cpuMatch.name}</p>
+            </div>
+
+            <div className="space-y-1.5 tabular-nums">
+              <div className="flex items-center justify-between text-xs">
+                <span className="inline-flex items-center gap-1.5 text-slate-300">
+                  <Gpu className="h-3.5 w-3.5 text-indigo-400" />
+                  {t.upgrades.balanceGpuLabel}
+                </span>
+                <span className="font-semibold text-white">{gpuMatch.score}/100</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-indigo-400 transition-all duration-500"
+                  style={{ width: `${Math.min(100, gpuMatch.score)}%` }}
+                />
+              </div>
+              <p className="truncate text-[11px] text-slate-400">{gpuMatch.name}</p>
+            </div>
+          </div>
+        )}
 
         {needsRamUpgrade && (
           <div className="mt-3 rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-xs text-amber-200">
-            Toplam RAM ({snapshot.ramTotalGb.toFixed(0)} GB) modern iş yükleri için
-            düşük. 16 GB veya 32 GB çift kanal belleğe geçmeniz önerilir.
+            {t.upgrades.lowRamWarning(snapshot.ramTotalGb.toFixed(0))}
           </div>
         )}
       </GlassCard>
 
-      {/* Birebir Ekran Kartı Karşılaştırma */}
-      {gpuMatch && (
-        <GlassCard className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs uppercase tracking-wider text-slate-400">
-              Birebir GPU Karşılaştırma
-            </p>
-            <select
-              value={compareGpuId}
-              onChange={(e) => setCompareGpuId(e.target.value)}
-              className="rounded-lg border border-white/10 bg-[#0b0d10] px-3 py-1.5 text-xs text-slate-100 outline-none"
+      {/* 2. Birebir GPU / CPU / Monitör Karşılaştırma & Gelişmiş Filtreler */}
+      <GlassCard className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs uppercase tracking-wider text-slate-400">
+            {t.upgrades.directCompare}
+          </p>
+
+          {/* GPU / CPU / Monitör Sekme Seçici */}
+          <div className="inline-flex rounded-xl border border-white/10 bg-black/35 p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => handleModeSwitch('gpu')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                compareMode === 'gpu'
+                  ? 'bg-white/15 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
             >
-              {gpuCatalog
-                .slice()
-                .sort((a, b) => b.score - a.score)
-                .map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.brand} {g.name} ({g.score}/100)
-                  </option>
-                ))}
-            </select>
+              <Gpu className="h-3.5 w-3.5" />
+              {t.upgrades.compareGpuTab}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleModeSwitch('cpu')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                compareMode === 'cpu'
+                  ? 'bg-white/15 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Cpu className="h-3.5 w-3.5" />
+              {t.upgrades.compareCpuTab}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleModeSwitch('monitor')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                compareMode === 'monitor'
+                  ? 'bg-white/15 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Monitor className="h-3.5 w-3.5" />
+              {t.upgrades.compareMonitorTab}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleModeSwitch('ram')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                compareMode === 'ram'
+                  ? 'bg-white/15 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <MemoryStick className="h-3.5 w-3.5" />
+              {t.upgrades.compareRamTab}
+            </button>
+          </div>
+        </div>
+
+        {/* Filtre & Arama & Sıralama Çubuğu */}
+        <div className="space-y-2.5">
+          {/* Satır 1: Marka hapları */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setBrandFilter('ALL')}
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                brandFilter === 'ALL'
+                  ? 'border-sky-400/40 bg-sky-500/15 text-sky-200'
+                  : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+              }`}
+            >
+              {t.upgrades.compareAllBrands}
+            </button>
+            {availableBrands.map((brand) => (
+              <button
+                key={brand}
+                type="button"
+                onClick={() => setBrandFilter(brand)}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                  brandFilter === brand
+                    ? 'border-sky-400/40 bg-sky-500/15 text-sky-200'
+                    : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                }`}
+              >
+                {brand}
+              </button>
+            ))}
           </div>
 
-          {compareGpu && directVerdict && (
-            <div className="space-y-2.5 rounded-xl border border-white/10 bg-black/25 p-3.5 text-xs">
-              <div className="space-y-1.5 tabular-nums">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300">Mevcut: {gpuMatch.name}</span>
-                  <span className="font-semibold text-white">{gpuMatch.score}/100</span>
+          {/* Satır 2: Arama + Sınıf/Çözünürlük Filtresi + Sıralama + Hedef Seçimi */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="relative lg:col-span-3">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.upgrades.compareSearchPlaceholder}
+                className="w-full rounded-lg border border-white/10 bg-[#0b0d10] py-1.5 pl-8 pr-2.5 text-xs text-slate-100 placeholder-slate-500 outline-none transition focus:border-sky-400/40"
+              />
+            </div>
+
+            {compareMode === 'monitor' ? (
+              <>
+                <select
+                  value={resFilter}
+                  onChange={(e) =>
+                    setResFilter(e.target.value as MonitorResFilter)
+                  }
+                  className="rounded-lg border border-white/10 bg-[#0b0d10] px-2.5 py-1.5 text-xs text-slate-100 outline-none transition focus:border-sky-400/40 lg:col-span-2"
+                >
+                  <option value="ALL">{t.upgrades.filterResAll}</option>
+                  <option value="1080p">1080p</option>
+                  <option value="1440p">1440p</option>
+                  <option value="4K">4K</option>
+                  <option value="ULTRAWIDE">{t.upgrades.filterResUltrawide}</option>
+                </select>
+
+                <select
+                  value={monitorSortMode}
+                  onChange={(e) =>
+                    setMonitorSortMode(e.target.value as MonitorSortMode)
+                  }
+                  className="rounded-lg border border-white/10 bg-[#0b0d10] px-2.5 py-1.5 text-xs text-slate-100 outline-none transition focus:border-sky-400/40 lg:col-span-3"
+                >
+                  <option value="hz">{t.upgrades.sortHz}</option>
+                  <option value="size">{t.upgrades.sortSize}</option>
+                  <option value="name">{t.upgrades.sortName}</option>
+                </select>
+
+                <select
+                  value={compareMonitor?.id ?? ''}
+                  onChange={(e) => setCompareMonitorId(e.target.value)}
+                  className="rounded-lg border border-white/10 bg-[#0b0d10] px-2.5 py-1.5 text-xs text-slate-100 outline-none transition focus:border-sky-400/40 lg:col-span-4"
+                >
+                  {filteredMonitors.length === 0 ? (
+                    <option value="">{t.upgrades.compareNoResults}</option>
+                  ) : (
+                    filteredMonitors.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.brand} {m.name} ({m.resolution} · {m.refreshHz}Hz)
+                      </option>
+                    ))
+                  )}
+                </select>
+              </>
+            ) : compareMode === 'ram' ? (
+              <>
+                <select
+                  value={ddrFilter}
+                  onChange={(e) => setDdrFilter(e.target.value as RamDdrFilter)}
+                  className="rounded-lg border border-white/10 bg-[#0b0d10] px-2.5 py-1.5 text-xs text-slate-100 outline-none transition focus:border-sky-400/40 lg:col-span-2"
+                >
+                  <option value="ALL">{t.upgrades.filterDdrAll}</option>
+                  <option value="DDR5">DDR5</option>
+                  <option value="DDR4">DDR4</option>
+                </select>
+
+                <select
+                  value={ramSortMode}
+                  onChange={(e) => setRamSortMode(e.target.value as RamSortMode)}
+                  className="rounded-lg border border-white/10 bg-[#0b0d10] px-2.5 py-1.5 text-xs text-slate-100 outline-none transition focus:border-sky-400/40 lg:col-span-3"
+                >
+                  <option value="score">{t.upgrades.sortScore}</option>
+                  <option value="speed">{t.upgrades.sortSpeed}</option>
+                  <option value="capacity">{t.upgrades.sortCapacity}</option>
+                  <option value="name">{t.upgrades.sortName}</option>
+                </select>
+
+                    <select
+                      value={compareRam?.id ?? ''}
+                      onChange={(e) => setCompareRamId(e.target.value)}
+                      className="rounded-lg border border-white/10 bg-[#0b0d10] px-2.5 py-1.5 text-xs text-slate-100 outline-none transition focus:border-sky-400/40 lg:col-span-4"
+                    >
+                      {filteredRams.length === 0 ? (
+                        <option value="">{t.upgrades.compareNoResults}</option>
+                      ) : (
+                        filteredRams.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.brand} {r.name} ({r.score}/100)
+                          </option>
+                        ))
+                      )}
+                    </select>
+              </>
+            ) : (
+              <>
+                <select
+                  value={tierFilter}
+                  onChange={(e) => setTierFilter(e.target.value as TierFilter)}
+                  className="rounded-lg border border-white/10 bg-[#0b0d10] px-2.5 py-1.5 text-xs text-slate-100 outline-none transition focus:border-sky-400/40 lg:col-span-2"
+                >
+                  <option value="ALL">{t.upgrades.filterTierAll}</option>
+                  <option value="entry">{t.upgrades.tierEntry}</option>
+                  <option value="mid">{t.upgrades.tierMid}</option>
+                  <option value="high">{t.upgrades.tierHigh}</option>
+                  <option value="enthusiast">{t.upgrades.tierEnthusiast}</option>
+                </select>
+
+                <select
+                  value={sortMode}
+                  onChange={(e) => setSortMode(e.target.value as SortMode)}
+                  className="rounded-lg border border-white/10 bg-[#0b0d10] px-2.5 py-1.5 text-xs text-slate-100 outline-none transition focus:border-sky-400/40 lg:col-span-3"
+                >
+                  <option value="score">{t.upgrades.sortScore}</option>
+                  <option value="year">{t.upgrades.sortYear}</option>
+                  <option value="name">{t.upgrades.sortName}</option>
+                </select>
+
+                <select
+                  value={compareHwItem?.id ?? ''}
+                  onChange={(e) => setSelectedHwId(e.target.value)}
+                  className="rounded-lg border border-white/10 bg-[#0b0d10] px-2.5 py-1.5 text-xs text-slate-100 outline-none transition focus:border-sky-400/40 lg:col-span-4"
+                >
+                  {filteredHwCatalog.length === 0 ? (
+                    <option value="">{t.upgrades.compareNoResults}</option>
+                  ) : (
+                    filteredHwCatalog.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.brand} {item.name} ({item.score}/100)
+                      </option>
+                    ))
+                  )}
+                </select>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Karşılaştırma Sonuç Alanı */}
+        {compareMode === 'monitor' ? (
+          compareMonitor ? (
+            <div className="space-y-3 rounded-xl border border-white/10 bg-black/25 p-4 text-xs">
+              {!primaryMonitor ? (
+                <p className="text-slate-400">{t.upgrades.monitorNoDetected}</p>
+              ) : (
+                <>
+                  {snapshot.monitors.length > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2">
+                      <span className="text-[11px] text-slate-400">
+                        {t.upgrades.monitorSelectCurrent}
+                      </span>
+                      <select
+                        value={safeMonitorIdx}
+                        onChange={(e) =>
+                          setSelectedMonitorIdx(Number(e.target.value))
+                        }
+                        className="rounded-md border border-white/10 bg-[#0b0d10] px-2.5 py-1 text-xs text-slate-100 outline-none transition focus:border-sky-400/40"
+                      >
+                        {snapshot.monitors.map((mon, idx) => (
+                          <option key={`${mon.name}-${idx}`} value={idx}>
+                            {mon.name} ({mon.resolution} · {mon.refreshHz}Hz
+                            {mon.isPrimary ? ` · ${t.dashboard.primaryDisplay}` : ''})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-2 rounded-xl border border-white/10 bg-black/25 p-3">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                        {t.upgrades.monitorCurrentLabel}
+                      </p>
+                      <p className="truncate text-sm font-semibold text-white">
+                        {primaryMonitor.name}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 pt-1 tabular-nums">
+                        <div>
+                          <span className="text-[10px] text-slate-500">
+                            {t.upgrades.monitorSpecResolution}
+                          </span>
+                          <p className="font-medium text-slate-200">
+                            {primaryMonitor.resolution}
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-500">
+                            {t.upgrades.monitorSpecHz}
+                          </span>
+                          <p className="font-medium text-slate-200">
+                            {primaryMonitor.refreshHz} Hz
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-500">
+                            {t.upgrades.monitorSpecPanel}
+                          </span>
+                          <p
+                            className={`font-medium ${
+                              monitorMatch?.panel ? 'text-slate-200' : 'text-slate-500'
+                            }`}
+                            title={
+                              monitorMatch?.panel
+                                ? undefined
+                                : t.upgrades.monitorPanelUnknownTitle
+                            }
+                          >
+                            {monitorMatch?.panel ?? t.upgrades.monitorPanelUnknown}
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-500">
+                            {t.upgrades.monitorSpecSize}
+                          </span>
+                          <p className="font-medium text-slate-200">
+                            {primaryMonitor.sizeInch !== null
+                              ? `${primaryMonitor.sizeInch}"`
+                              : monitorMatch
+                                ? `${monitorMatch.sizeInch}"`
+                                : '—'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 rounded-xl border border-sky-400/20 bg-sky-500/5 p-3">
+                      <p className="text-[11px] uppercase tracking-wider text-sky-300">
+                        {t.upgrades.monitorTargetLabel}
+                      </p>
+                      <p className="truncate text-sm font-semibold text-white">
+                        {compareMonitor.brand} {compareMonitor.name}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 pt-1 tabular-nums">
+                        <div>
+                          <span className="text-[10px] text-slate-400">
+                            {t.upgrades.monitorSpecResolution}
+                          </span>
+                          <p className="font-medium text-white">
+                            {compareMonitor.resolution}
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400">
+                            {t.upgrades.monitorSpecHz}
+                          </span>
+                          <p className="font-medium text-sky-300">
+                            {compareMonitor.refreshHz} Hz
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400">
+                            {t.upgrades.monitorSpecPanel}
+                          </span>
+                          <p className="font-medium text-white">
+                            {compareMonitor.panel}
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400">
+                            {t.upgrades.monitorSpecSize}
+                          </span>
+                          <p className="font-medium text-white">
+                            {compareMonitor.sizeInch}"
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {!monitorMatch && (
+                    <p className="text-[11px] text-slate-500">
+                      {t.upgrades.monitorUnmatchedHint}
+                    </p>
+                  )}
+
+                  {monitorHzDiff !== null && (
+                    <div
+                      className={`rounded-lg border px-3 py-2 font-medium ${
+                        monitorHzDiff > 0 || monitorResDiff > 0
+                          ? 'border-emerald-400/20 bg-emerald-500/5 text-emerald-300'
+                          : monitorHzDiff < 0 && monitorResDiff <= 0
+                            ? 'border-amber-400/20 bg-amber-500/5 text-amber-300'
+                            : 'border-white/10 bg-white/5 text-slate-200'
+                      }`}
+                    >
+                      {t.upgrades.verdictLabel}:{' '}
+                      {monitorHzDiff > 0
+                        ? t.upgrades.monitorVerdictFaster(
+                            `${compareMonitor.brand} ${compareMonitor.name}`,
+                            monitorHzDiff,
+                          )
+                        : monitorHzDiff < 0
+                          ? t.upgrades.monitorVerdictSlower(
+                              `${compareMonitor.brand} ${compareMonitor.name}`,
+                              Math.abs(monitorHzDiff),
+                            )
+                          : t.upgrades.monitorVerdictSameHz(
+                              `${compareMonitor.brand} ${compareMonitor.name}`,
+                            )}{' '}
+                      {monitorResDiff > 0
+                        ? t.upgrades.monitorResHigher
+                        : monitorResDiff < 0
+                          ? t.upgrades.monitorResLower
+                          : t.upgrades.monitorResSame}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          ) : (
+            <p className="rounded-xl border border-white/10 bg-black/20 p-3 text-xs text-slate-400">
+              {t.upgrades.compareNoResults}
+            </p>
+          )
+        ) : compareMode === 'ram' ? (
+          compareRam ? (
+            <div className="space-y-3 rounded-xl border border-white/10 bg-black/25 p-4 text-xs">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-2 rounded-xl border border-white/10 bg-black/25 p-3">
+                  <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                    {t.upgrades.ramCurrentLabel}
+                  </p>
+                  <p className="truncate text-sm font-semibold text-white">
+                    {snapshot.ramDetails
+                      ? [snapshot.ramDetails.brand, snapshot.ramDetails.model]
+                          .filter(Boolean)
+                          .join(' ') || `${Math.round(snapshot.ramTotalGb)} GB RAM`
+                      : `${Math.round(snapshot.ramTotalGb)} GB RAM`}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 pt-1 tabular-nums">
+                    <div>
+                      <span className="text-[10px] text-slate-500">
+                        {t.upgrades.ramSpecCapacity}
+                      </span>
+                      <p className="font-medium text-slate-200">
+                        {Math.round(snapshot.ramTotalGb)} GB
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-500">
+                        {t.upgrades.ramSpecDdr}
+                      </span>
+                      <p className="font-medium text-slate-200">
+                        {snapshot.ramDetails?.ddrType ?? '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-500">
+                        {t.upgrades.ramSpecSpeed}
+                      </span>
+                      <p className="font-medium text-slate-200">
+                        {snapshot.ramDetails?.speedMhz
+                          ? `${snapshot.ramDetails.speedMhz} MHz`
+                          : '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-500">
+                        {t.upgrades.ramSpecCl}
+                      </span>
+                      <p
+                        className={`font-medium ${
+                          ramMatch ? 'text-slate-200' : 'text-slate-500'
+                        }`}
+                        title={ramMatch ? undefined : t.upgrades.ramClUnknownTitle}
+                      >
+                        {ramMatch ? `CL${ramMatch.cl}` : t.upgrades.ramClUnknown}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-slate-400"
-                    style={{ width: `${gpuMatch.score}%` }}
-                  />
+
+                <div className="space-y-2 rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3">
+                  <p className="text-[11px] uppercase tracking-wider text-emerald-300">
+                    {t.upgrades.ramTargetLabel}
+                  </p>
+                  <p className="truncate text-sm font-semibold text-white">
+                    {compareRam.brand} {compareRam.name}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 pt-1 tabular-nums">
+                    <div>
+                      <span className="text-[10px] text-slate-400">
+                        {t.upgrades.ramSpecCapacity}
+                      </span>
+                      <p className="font-medium text-white">
+                        {compareRam.capacityGb} GB
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400">
+                        {t.upgrades.ramSpecDdr}
+                      </span>
+                      <p className="font-medium text-emerald-300">
+                        {compareRam.ddrType}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400">
+                        {t.upgrades.ramSpecSpeed}
+                      </span>
+                      <p className="font-medium text-emerald-300">
+                        {compareRam.speedMhz} MHz
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400">
+                        {t.upgrades.ramSpecCl}
+                      </span>
+                      <p className="font-medium text-white">CL{compareRam.cl}</p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-1.5 tabular-nums">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300">
-                    Hedef: {compareGpu.brand} {compareGpu.name}
+              {ramScore !== null && (
+                <div className="space-y-2 border-t border-white/10 pt-3 tabular-nums">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-300">
+                        {t.upgrades.currentLabel} · {t.upgrades.scoreLabel}
+                      </span>
+                      <span className="font-semibold text-white">{ramScore}/100</span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full rounded-full bg-slate-400 transition-all duration-500"
+                        style={{ width: `${Math.min(100, ramScore)}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-300">
+                        {t.upgrades.targetLabel} · {t.upgrades.scoreLabel}
+                      </span>
+                      <span className="font-semibold text-emerald-300">
+                        {compareRam.score}/100
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full rounded-full bg-emerald-400 transition-all duration-500"
+                        style={{ width: `${Math.min(100, compareRam.score)}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {(() => {
+                const curSpeed = snapshot.ramDetails?.speedMhz ?? 0;
+                const diffSpeed = curSpeed > 0 ? compareRam.speedMhz - curSpeed : 0;
+                const diffCap = Math.round(
+                  compareRam.capacityGb - Math.round(snapshot.ramTotalGb),
+                );
+                const curDdr = snapshot.ramDetails?.ddrType;
+                const mismatchDdr = curDdr && curDdr !== compareRam.ddrType;
+                return (
+                  <div
+                    className={`rounded-lg border px-3 py-2 font-medium ${
+                      mismatchDdr
+                        ? 'border-amber-400/20 bg-amber-500/5 text-amber-300'
+                        : diffSpeed > 0 || diffCap > 0
+                          ? 'border-emerald-400/20 bg-emerald-500/5 text-emerald-300'
+                          : 'border-white/10 bg-white/5 text-slate-200'
+                    }`}
+                  >
+                    {t.upgrades.verdictLabel}:{' '}
+                    {curSpeed > 0 && diffSpeed > 0
+                      ? `${t.upgrades.ramVerdictFaster(`${compareRam.brand} ${compareRam.name}`, diffSpeed)} `
+                      : ''}
+                    {t.upgrades.ramVerdictCap(diffCap)}
+                    {mismatchDdr
+                      ? ` ${t.upgrades.ramDdrNote(compareRam.ddrType, curDdr)}`
+                      : ''}
+                  </div>
+                );
+              })()}
+            </div>
+          ) : (
+            <p className="rounded-xl border border-white/10 bg-black/20 p-3 text-xs text-slate-400">
+              {t.upgrades.compareNoResults}
+            </p>
+          )
+        ) : activeHwMatch && compareHwItem && directVerdict && compareDiff !== null ? (
+          <div className="space-y-3 rounded-xl border border-white/10 bg-black/25 p-4 text-xs">
+            <div className="space-y-1.5 tabular-nums">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-slate-300">
+                  {t.upgrades.currentLabel}:{' '}
+                  <span className="font-medium text-white">
+                    {activeHwMatch.brand} {activeHwMatch.name}
+                  </span>
+                </span>
+                <span className="shrink-0 font-semibold text-white">
+                  {activeHwMatch.score}/100
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-slate-400 transition-all duration-500"
+                  style={{ width: `${Math.min(100, activeHwMatch.score)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5 tabular-nums">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-slate-300">
+                  {t.upgrades.targetLabel}:{' '}
+                  <span className="font-medium text-sky-200">
+                    {compareHwItem.brand} {compareHwItem.name}
+                  </span>
+                  <span className="ml-1.5 text-[11px] text-slate-500">
+                    ({compareHwItem.releaseYear})
+                  </span>
+                </span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      compareDiff > 0
+                        ? 'bg-emerald-500/15 text-emerald-300'
+                        : compareDiff < 0
+                          ? 'bg-amber-500/15 text-amber-300'
+                          : 'bg-white/10 text-slate-300'
+                    }`}
+                  >
+                    {compareDiff > 0
+                      ? `+${compareDiff} (~+%${comparePct ?? 0})`
+                      : compareDiff < 0
+                        ? `${compareDiff} (%${comparePct ?? 0})`
+                        : '0'}
                   </span>
                   <span className="font-semibold text-sky-300">
-                    {compareGpu.score}/100
+                    {compareHwItem.score}/100
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-sky-400"
-                    style={{ width: `${compareGpu.score}%` }}
-                  />
-                </div>
               </div>
-
-              <p className="border-t border-white/10 pt-2.5 font-medium text-emerald-300">
-                Kesin Sonuç: {directVerdict}
-              </p>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    compareMode === 'cpu' ? 'bg-sky-400' : 'bg-indigo-400'
+                  }`}
+                  style={{ width: `${Math.min(100, compareHwItem.score)}%` }}
+                />
+              </div>
             </div>
-          )}
-        </GlassCard>
-      )}
 
-      {/* Mevcut Donanım Eşleşmeleri */}
+            <div
+              className={`rounded-lg border px-3 py-2 font-medium ${verdictColorClass}`}
+            >
+              {t.upgrades.verdictLabel}: {directVerdict}
+            </div>
+          </div>
+        ) : (
+          <p className="rounded-xl border border-white/10 bg-black/20 p-3 text-xs text-slate-400">
+            {t.upgrades.compareNoResults}
+          </p>
+        )}
+      </GlassCard>
+
+      {/* 3. Mevcut Donanım Kartları */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <GlassCard>
-          <p className="text-xs uppercase tracking-wider text-slate-400">Mevcut CPU</p>
+          <p className="text-xs uppercase tracking-wider text-slate-400">
+            {t.upgrades.currentCpu}
+          </p>
           <p className="mt-2 text-sm font-medium text-white">{snapshot.cpuName}</p>
           {cpuMatch ? (
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-emerald-300 tabular-nums">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Skor: {cpuMatch.score} / 100 · {cpuMatch.tier}
+              {t.upgrades.scoreLabel}: {cpuMatch.score} / 100 · {cpuMatch.tier}
             </p>
           ) : (
             <button
@@ -263,18 +1208,20 @@ export function Upgrades({ snapshot }: UpgradesProps) {
               onClick={() => void handleReport('cpu', snapshot.cpuName)}
               className="mt-3 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10"
             >
-              Eksik CPU Olarak Bildir
+              {t.upgrades.reportMissingCpu}
             </button>
           )}
         </GlassCard>
 
         <GlassCard>
-          <p className="text-xs uppercase tracking-wider text-slate-400">Mevcut GPU</p>
+          <p className="text-xs uppercase tracking-wider text-slate-400">
+            {t.upgrades.currentGpu}
+          </p>
           <p className="mt-2 text-sm font-medium text-white">{snapshot.gpuName}</p>
           {gpuMatch ? (
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-emerald-300 tabular-nums">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Skor: {gpuMatch.score} / 100 · {gpuMatch.tier}
+              {t.upgrades.scoreLabel}: {gpuMatch.score} / 100 · {gpuMatch.tier}
             </p>
           ) : (
             <button
@@ -282,7 +1229,7 @@ export function Upgrades({ snapshot }: UpgradesProps) {
               onClick={() => void handleReport('gpu', snapshot.gpuName)}
               className="mt-3 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10"
             >
-              Eksik GPU Olarak Bildir
+              {t.upgrades.reportMissingGpu}
             </button>
           )}
         </GlassCard>
@@ -290,18 +1237,16 @@ export function Upgrades({ snapshot }: UpgradesProps) {
 
       {reportStatus && <p className="text-xs text-sky-300">{reportStatus}</p>}
 
-      {/* Önerilen Yükseltme Adayları */}
+      {/* 4. Önerilen Yükseltmeler */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <GlassCard>
           <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
-            <Sparkles className="h-4 w-4 text-sky-400" /> Önerilen CPU Yükseltmeleri
+            <Sparkles className="h-4 w-4 text-sky-400" /> {t.upgrades.suggestedCpus}
           </div>
           {cpuSuggestions.length === 0 ? (
-            <p className="text-xs text-slate-400">
-              İşlemciniz mevcut katalogdaki en üst seviyede.
-            </p>
+            <p className="text-xs text-slate-400">{t.upgrades.cpuTopTier}</p>
           ) : (
-            <div className="space-y-2.5">
+            <div className={isCompact ? 'space-y-2' : 'space-y-2.5'}>
               {renderSuggestionList(
                 cpuSuggestions,
                 cpuMatch?.score ?? null,
@@ -313,14 +1258,12 @@ export function Upgrades({ snapshot }: UpgradesProps) {
 
         <GlassCard>
           <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
-            <Sparkles className="h-4 w-4 text-indigo-400" /> Önerilen GPU Yükseltmeleri
+            <Sparkles className="h-4 w-4 text-indigo-400" /> {t.upgrades.suggestedGpus}
           </div>
           {gpuSuggestions.length === 0 ? (
-            <p className="text-xs text-slate-400">
-              Ekran kartınız mevcut katalogdaki en üst seviyede.
-            </p>
+            <p className="text-xs text-slate-400">{t.upgrades.gpuTopTier}</p>
           ) : (
-            <div className="space-y-2.5">
+            <div className={isCompact ? 'space-y-2' : 'space-y-2.5'}>
               {renderSuggestionList(
                 gpuSuggestions,
                 gpuMatch?.score ?? null,
