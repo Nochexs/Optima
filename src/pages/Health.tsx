@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   HardDrive,
   Thermometer,
-  Zap,
 } from 'lucide-react';
 import { GlassCard } from '../components/GlassCard';
 import { formatTemperature } from '../services/hardwareService';
@@ -32,11 +31,6 @@ export function Health({ snapshot, tempUnit }: HealthProps) {
       `İşlemci yükü %${snapshot.cpuUsagePercent.toFixed(1)} ile yüksek seyrediyor.`,
     );
   }
-  if (sensors.cpuTempC !== null && sensors.cpuTempC >= 85) {
-    warnings.push(
-      `CPU sıcaklığı kritik eşikte (${formatTemperature(sensors.cpuTempC, tempUnit)}).`,
-    );
-  }
   if (sensors.gpuTempC !== null && sensors.gpuTempC >= 85) {
     warnings.push(
       `GPU sıcaklığı kritik eşikte (${formatTemperature(sensors.gpuTempC, tempUnit)}).`,
@@ -55,26 +49,12 @@ export function Health({ snapshot, tempUnit }: HealthProps) {
       <header>
         <h2 className="text-2xl font-semibold text-white">Sistem Sağlığı</h2>
         <p className="mt-1 text-sm text-slate-400">
-          Sıcaklık, voltaj, disk sağlığı ve aktif sistem uyarıları.
+          GPU sıcaklığı, disk sağlığı ve aktif sistem uyarıları.
         </p>
       </header>
 
-      {/* Sıcaklık & Voltaj kartları */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <GlassCard>
-          <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
-            <Thermometer className="h-4 w-4 text-amber-400" /> CPU Sıcaklığı
-          </div>
-          <p className="mt-3 text-xl font-semibold tabular-nums text-white">
-            {formatTemperature(sensors.cpuTempC, tempUnit)}
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            {sensors.cpuTempC === null
-              ? 'Bu sistemde paylaşılmıyor'
-              : 'Anlık paket sıcaklığı'}
-          </p>
-        </GlassCard>
-
+      {/* GPU Sıcaklığı */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <GlassCard>
           <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
             <Thermometer className="h-4 w-4 text-orange-400" /> GPU Sıcaklığı
@@ -91,17 +71,15 @@ export function Health({ snapshot, tempUnit }: HealthProps) {
 
         <GlassCard>
           <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
-            <Zap className="h-4 w-4 text-sky-400" /> CPU Voltajı
+            <HardDrive className="h-4 w-4 text-emerald-400" /> Disk Durumu
           </div>
           <p className="mt-3 text-xl font-semibold tabular-nums text-white">
-            {sensors.cpuVoltageV !== null
-              ? `${sensors.cpuVoltageV.toFixed(3)} V`
-              : '—'}
+            {snapshot.disks.length} Sürücü
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            {sensors.cpuVoltageV === null
-              ? 'Sensör okunamadı'
-              : 'Çekirdek voltajı (Vcore)'}
+            {snapshot.disks.some((d) => d.usedPercent >= 90)
+              ? 'En az bir disk yüksek dolulukta'
+              : 'Tüm sürücüler sağlıklı aralıkta'}
           </p>
         </GlassCard>
       </div>

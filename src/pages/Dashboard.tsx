@@ -43,9 +43,7 @@ export function Dashboard({ snapshot, tempUnit }: DashboardProps) {
 
   const hasHighRam = ramPercent >= 85;
   const hasHighCpu = snapshot.cpuUsagePercent >= 85;
-  const hasHighTemp =
-    (snapshot.sensors.cpuTempC ?? 0) >= 85 ||
-    (snapshot.sensors.gpuTempC ?? 0) >= 85;
+  const hasHighTemp = (snapshot.sensors.gpuTempC ?? 0) >= 85;
   const hasFullDisk = snapshot.disks.some((d) => d.usedPercent >= 90);
   const warningCount = [hasHighRam, hasHighCpu, hasHighTemp, hasFullDisk].filter(
     Boolean,
@@ -128,30 +126,20 @@ export function Dashboard({ snapshot, tempUnit }: DashboardProps) {
         <GlassCard>
           <div className="flex items-center justify-between text-slate-400">
             <span className="inline-flex items-center gap-2 text-xs uppercase tracking-wider">
-              <Thermometer className="h-4 w-4 text-amber-400" /> Sıcaklık & Sensörler
+              <Thermometer className="h-4 w-4 text-amber-400" /> GPU Sıcaklığı
             </span>
             <span className="text-[11px] text-slate-500">
-              {snapshot.sensors.status === 'ok'
-                ? 'Sidecar Aktif'
-                : snapshot.sensors.status === 'partial_native'
-                  ? 'NVIDIA Yerel'
-                  : 'Yedek Mod'}
+              {snapshot.sensors.gpuTempC !== null ? 'Canlı' : 'Bekleniyor'}
             </span>
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-3 tabular-nums">
-            <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-              <p className="text-[11px] text-slate-400">CPU Sıcaklığı</p>
-              <p className="mt-1 text-base font-semibold text-white">
-                {formatTemperature(snapshot.sensors.cpuTempC, tempUnit)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-              <p className="text-[11px] text-slate-400">GPU Sıcaklığı</p>
-              <p className="mt-1 text-base font-semibold text-white">
-                {formatTemperature(snapshot.sensors.gpuTempC, tempUnit)}
-              </p>
-            </div>
-          </div>
+          <p className="mt-3 text-2xl font-semibold tabular-nums text-white">
+            {formatTemperature(snapshot.sensors.gpuTempC, tempUnit)}
+          </p>
+          <p className="mt-2 text-xs text-slate-400">
+            {snapshot.sensors.gpuTempC !== null
+              ? 'Anlık ekran kartı çekirdek sıcaklığı.'
+              : 'Bu sistemde GPU sıcaklığı sensörü paylaşılmıyor.'}
+          </p>
         </GlassCard>
 
         <GlassCard>
