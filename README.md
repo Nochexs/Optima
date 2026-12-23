@@ -16,13 +16,13 @@ En güncel kararlı sürümü doğrudan indirmek için:
 
 ## Windows "Bilgisayarınızı Korudu" (SmartScreen) Uyarısı
 
-### Giriş — Ne ile karşılaşacaksınız?
+### Ne ile karşılaşacaksınız?
 `Optima.exe` dosyasını ilk kez çalıştırdığınızda Windows Defender SmartScreen mavi veya kırmızı bir ekranla **"Windows bilgisayarınızı korudu" *(Windows protected your PC)*** uyarısı gösterebilir.
 
-### Gelişme — Bu uyarı neden çıkıyor?
+### Bu uyarı neden çıkıyor?
 Windows, yalnızca ücretli **EV Kod İmzalama Sertifikası** ile imzalanmış ve yüksek indirme geçmişine sahip yazılımlara otomatik olarak güvenir. Optima **%100 açık kaynaklı, bağımsız ve ücretsiz** bir proje olduğu için bu sertifikayı içermez. Uyarı, dosyada zararlı kod tespit edildiği anlamına **gelmez**.
 
-### Sonuç — Uyarıyı nasıl geçip güvenle çalıştırırsınız?
+### Uyarıyı nasıl geçip güvenle çalıştırırsınız?
 1. Aşağıdaki **SHA-256** ve **VirusTotal** doğrulamasını kontrol ederek dosyanın orijinalliğinden emin olun.
 2. SmartScreen penceresinde **Ek bilgi** *(More info)* bağlantısına tıklayın.
 3. **Yine de çalıştır** *(Run anyway)* butonuna tıklayın.
