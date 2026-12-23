@@ -8,9 +8,6 @@ use std::path::PathBuf;
 use std::process::Command;
 use tauri::{AppHandle, Emitter};
 
-#[cfg(target_os = "windows")]
-use std::os::windows::process::CommandExt;
-
 /// İndirme ilerlemesini arayüze bildiren event yükü
 #[derive(Debug, Clone, Serialize)]
 pub struct SetupProgress {
@@ -90,18 +87,27 @@ pub async fn download_and_install_optima(
     let _ = app.emit("setup-installing", ());
 
     // NSIS kuralı: /D= her zaman en sonda olmalı ve boşluk içeren yollarda bile tırnak konulmamalı.
-    // Windows'ta raw_arg kullanarak Rust'ın otomatik tırnak eklemesini engelliyoruz.
-    let mut cmd = Command::new(&temp_installer);
+    // perMachine NSIS paketi yönetici izni istediği için (os error 740) Windows'ta UAC ile (Start-Process -Verb RunAs) başlatıyoruz.
     #[cfg(target_os = "windows")]
-    {
-        cmd.raw_arg(format!("/S /D={clean_dir}"));
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        cmd.arg("/S").arg(format!("/D={clean_dir}"));
-    }
+    let status = {
+        let escaped_exe = temp_installer.to_string_lossy().replace('\'', "''");
+        let escaped_dir = clean_dir.replace('\'', "''");
+        let ps_script = format!(
+            "$p = Start-Process -FilePath '{escaped_exe}' -ArgumentList '/S /D={escaped_dir}' -Verb RunAs -Wait -PassThru; exit $p.ExitCode"
+        );
 
-    let status = cmd
+        use std::os::windows::process::CommandExt;
+        Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &ps_script])
+            .creation_flags(0x0800_0000)
+            .status()
+            .map_err(|e| format!("Sessiz kurulum başlatılamadı: {e}"))?
+    };
+
+    #[cfg(not(target_os = "windows"))]
+    let status = Command::new(&temp_installer)
+        .arg("/S")
+        .arg(format!("/D={clean_dir}"))
         .status()
         .map_err(|e| format!("Sessiz kurulum başlatılamadı: {e}"))?;
 

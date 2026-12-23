@@ -104,10 +104,25 @@ pub async fn download_and_run_update(app: AppHandle, url: String) -> Result<(), 
             .map_err(|e| format!("Dosya tamponu boşaltılamadı: {e}"))?;
     }
 
-    // Kurulum dosyasını başlat ve mevcut uygulamayı kapat
-    Command::new(&temp_path)
-        .spawn()
-        .map_err(|e| format!("Güncelleme kurulumu başlatılamadı: {e}"))?;
+    // perMachine NSIS paketi yönetici izni istediği için (os error 740) Windows'ta UAC ile başlat
+    #[cfg(target_os = "windows")]
+    {
+        let escaped_exe = temp_path.to_string_lossy().replace('\'', "''");
+        let ps_script = format!("Start-Process -FilePath '{escaped_exe}' -Verb RunAs");
+        use std::os::windows::process::CommandExt;
+        Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &ps_script])
+            .creation_flags(0x0800_0000)
+            .spawn()
+            .map_err(|e| format!("Güncelleme kurulumu başlatılamadı: {e}"))?;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        Command::new(&temp_path)
+            .spawn()
+            .map_err(|e| format!("Güncelleme kurulumu başlatılamadı: {e}"))?;
+    }
 
     app.exit(0);
     Ok(())
