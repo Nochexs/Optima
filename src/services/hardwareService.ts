@@ -150,7 +150,7 @@ export function getHardwareDatabaseStatus(): HardwareDatabaseStatus {
   };
 }
 
-/** Verilen donanım adının katalogda olup olmadığını normalize ederek kontrol eder */
+/** Verilen donanım adının katalogda olup olmadığını tam ve en uzun eşleşme önceliğiyle kontrol eder */
 export function findCatalogMatch(
   type: HardwareType,
   rawName: string,
@@ -159,12 +159,34 @@ export function findCatalogMatch(
   if (!normalized || normalized.includes('bilinmeyen')) return null;
 
   const catalog = getHardwareCatalog(type);
-  return (
-    catalog.find((item) => {
-      const itemNorm = normalizeHardwareName(item.normalizedName || item.name);
-      return normalized.includes(itemNorm) || itemNorm.includes(normalized);
-    }) ?? null
+
+  // 1. Önce birebir tam eşleşmeye bak (RTX 5070 vs RTX 5070 Ti karışmasın)
+  const exact = catalog.find(
+    (item) => normalizeHardwareName(item.normalizedName || item.name) === normalized,
   );
+  if (exact) return exact;
+
+  // 2. Donanım adının içinde geçen en uzun katalog kaydını seç
+  const contained = catalog
+    .map((item) => ({
+      item,
+      itemNorm: normalizeHardwareName(item.normalizedName || item.name),
+    }))
+    .filter(({ itemNorm }) => itemNorm.length > 0 && normalized.includes(itemNorm))
+    .sort((a, b) => b.itemNorm.length - a.itemNorm.length);
+
+  if (contained.length > 0) return contained[0].item;
+
+  // 3. Son çare: katalog kaydının içinde geçen en kısa üst eşleşme
+  const reverse = catalog
+    .map((item) => ({
+      item,
+      itemNorm: normalizeHardwareName(item.normalizedName || item.name),
+    }))
+    .filter(({ itemNorm }) => itemNorm.includes(normalized))
+    .sort((a, b) => a.itemNorm.length - b.itemNorm.length);
+
+  return reverse[0]?.item ?? null;
 }
 
 /** Katalogda bulunmayan CPU/GPU bilgisini RPC ile Supabase'e bildirir */
