@@ -13,6 +13,7 @@ import { Settings } from './pages/Settings';
 import { Upgrades } from './pages/Upgrades';
 import {
   checkAndReportMissingHardware,
+  deleteTelemetry,
   fetchSystemSnapshot,
   sendTelemetry,
   setHardwarePollingInterval,
@@ -196,7 +197,7 @@ export default function App() {
     }
   };
 
-  // Telemetri reddedildiğinde hiçbir veri göndermeden consent: false kaydet
+  // Telemetri reddedildiğinde consent: false kaydet ve sunucuda varsa eski kaydı sil
   const handleConsentDecline = async () => {
     setSavingConsent(true);
     try {
@@ -204,6 +205,7 @@ export default function App() {
       await saveUserProfile(nextProfile);
       setProfile(nextProfile);
       setShowConsent(false);
+      void deleteTelemetry(nextProfile.device_id);
     } finally {
       setSavingConsent(false);
     }
@@ -269,7 +271,13 @@ export default function App() {
       const afterReport = await checkAndReportMissingHardware(snapshot, nextProfile);
       setProfile(afterReport);
     } else {
-      setConsentMessage('Veri paylaşımı kapatıldı.');
+      setConsentMessage('Veri paylaşımı kapatılıyor, sunucudaki kayıt siliniyor...');
+      const delRes = await deleteTelemetry(nextProfile.device_id);
+      if (delRes.ok) {
+        setConsentMessage('Veri paylaşımı kapatıldı ve sunucudaki kaydınız silindi.');
+      } else {
+        setConsentMessage(`Veri paylaşımı kapatıldı (silme uyarısı: ${delRes.error}).`);
+      }
     }
   };
 

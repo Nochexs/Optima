@@ -163,3 +163,24 @@ $$;
 
 REVOKE ALL ON FUNCTION public.submit_telemetry(TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.submit_telemetry(TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT) TO anon, authenticated;
+
+-- 6. Kullanıcı gizlilik iznini kapattığında yalnızca kendi kaydını silen RPC fonksiyonu
+CREATE OR REPLACE FUNCTION public.delete_telemetry(p_device_id TEXT)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_device_id TEXT := trim(p_device_id);
+BEGIN
+  IF v_device_id = '' THEN
+    RAISE EXCEPTION 'device_id bos olamaz.';
+  END IF;
+
+  DELETE FROM public.telemetry WHERE device_id = v_device_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.delete_telemetry(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.delete_telemetry(TEXT) TO anon, authenticated;

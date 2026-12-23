@@ -292,6 +292,26 @@ export async function sendTelemetry(
   return { ok: true };
 }
 
+/** Kullanıcı paylaşımı kapattığında yalnızca kendi device_id kaydını sunucudan siler */
+export async function deleteTelemetry(
+  deviceId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured()) {
+    return { ok: false, error: 'Sunucu bağlantısı yapılandırılmadı.' };
+  }
+
+  if (!deviceId.trim()) {
+    return { ok: false, error: 'Geçersiz cihaz kimliği.' };
+  }
+
+  const { error } = await supabase.rpc('delete_telemetry', {
+    p_device_id: deviceId.trim(),
+  });
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
 /**
  * GitHub üzerindeki güncel cpus.json ve gpus.json dosyalarını indirip
  * yerel önbelleğe kaydeder (manuel / isteğe bağlı güncelleme).
