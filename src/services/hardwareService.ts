@@ -200,7 +200,7 @@ export async function reportMissingHardware(
     return {
       ok: false,
       normalizedName,
-      error: 'Supabase bağlantısı yapılandırılmadı.',
+      error: 'Sunucu bağlantısı yapılandırılmadı.',
     };
   }
 
@@ -264,7 +264,7 @@ export async function sendTelemetry(
   deviceId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   if (!isSupabaseConfigured()) {
-    return { ok: false, error: 'Supabase bağlantısı yapılandırılmadı.' };
+    return { ok: false, error: 'Sunucu bağlantısı yapılandırılmadı.' };
   }
 
   const appVersion = await getCurrentAppVersion();

@@ -75,7 +75,7 @@ export async function checkForUpdates(
       isBlocked: false,
       isMandatory: false,
       latest: null,
-      error: 'Supabase bağlantısı yapılandırılmadı.',
+      error: 'Sunucu bağlantısı yapılandırılmadı.',
     };
   }
 

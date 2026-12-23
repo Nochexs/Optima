@@ -262,7 +262,7 @@ export default function App() {
       setConsentMessage('Anonim veri gönderiliyor...');
       const res = await sendTelemetry(snapshot, nextProfile.device_id);
       if (res.ok) {
-        setConsentMessage('Anonim sistem özeti Supabase’e kaydedildi.');
+        setConsentMessage('Anonim sistem özeti sunucuya kaydedildi.');
       } else {
         setConsentMessage(`Gönderim hatası: ${res.error}`);
       }

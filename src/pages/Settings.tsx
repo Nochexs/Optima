@@ -140,7 +140,7 @@ export function Settings({
           <div>
             <p className="text-sm font-medium text-white">Açılışta güncelleme kontrol et</p>
             <p className="text-xs text-slate-400">
-              Uygulama başlarken Supabase üzerinden yeni sürümü sorgula
+              Uygulama başlarken sunucu üzerinden yeni sürümü sorgula
             </p>
           </div>
           <input
