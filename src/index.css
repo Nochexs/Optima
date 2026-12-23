@@ -26,6 +26,19 @@
     user-select: text;
     -webkit-user-select: text;
   }
+
+  /* Tıklanabilir tüm buton, bağlantı ve seçim öğelerinde el imleci göster */
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  label:has(input[type="checkbox"]:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
 
 .glass-card {
