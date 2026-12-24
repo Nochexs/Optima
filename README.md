@@ -1,31 +1,46 @@
 # Optima
 
-**Optima** is a lightweight, modern, **open-source** system analysis tool for Windows built with **Tauri v2 (Rust + React + TypeScript + Tailwind CSS)**. It runs as a single portable executable (**`Optima.exe`**) with no installer required and updates itself automatically from inside the app.
+**Optima** is a lightweight, modern, **open-source** system analysis tool for Windows and macOS (MacBook) built with **Tauri v2 (Rust + React + TypeScript + Tailwind CSS)**.
 
 ---
 
-## Download (Single File)
+## Download
 
+### Windows (Single File — Portable)
 - **[Download Optima.exe (Latest Release)](https://github.com/Nochexs/Optima/releases/latest/download/Optima.exe)**
 - **[All Releases & `SHA256SUMS.txt`](https://github.com/Nochexs/Optima/releases/latest)**
 
-> Just download and double-click. When a new version or build is released, Optima checks automatically and updates itself.
+> Just download and double-click. Optima checks for new releases automatically and updates itself inside the app.
+
+### macOS / MacBook (DMG)
+- **Apple Silicon (M1 / M2 / M3 / M4):** [`Optima-macos-apple-silicon.dmg`](https://github.com/Nochexs/Optima/releases/latest/download/Optima-macos-apple-silicon.dmg) *(built via GitHub Actions `macos-latest`)*
+- **Intel Mac:** [`Optima-macos-intel.dmg`](https://github.com/Nochexs/Optima/releases/latest/download/Optima-macos-intel.dmg)
+
+#### MacBook Installation Guide
+1. Download the `.dmg` matching your Mac chip (Apple Silicon or Intel).
+2. Double-click the `.dmg` and drag **Optima.app** into your **Applications** folder.
+3. Because Optima is an open-source app without a paid Apple Developer ID certificate, macOS Gatekeeper may block the first launch. To open safely:
+   - Try opening **Optima** once, then go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
+   - **Or** run this single command in Terminal:
+     ```bash
+     xattr -cr /Applications/Optima.app
+     ```
 
 ### Requirements
-- 64-bit Windows 10 (up to date) or Windows 11.
-- **Microsoft Edge WebView2 Runtime** (pre-installed on Windows 11 and updated Windows 10).
+- **Windows:** 64-bit Windows 10 (up to date) or Windows 11 with **Microsoft Edge WebView2 Runtime** (pre-installed on Windows 11 and updated Windows 10).
+- **macOS:** macOS 12 Monterey or newer (Apple Silicon or Intel).
 
 ---
 
 ## Features
 
-- **Real-Time System Monitoring:** Live CPU, RAM (SMBIOS brand/DDR/speed), multi-GPU (dedicated & integrated), storage (`NVMe SSD` / `SSD` / `HDD`), monitor (EDID model/resolution/Hz/size), GPU temperature & fan speed (RPM), and Optima's own CPU/GPU/RAM usage.
-- **Health & Warnings:** Instant disk occupancy warnings, GPU thermal/fan monitoring, and dual-GPU visibility.
-- **Upgrade Suggestions & Comparison:** Bottleneck analysis and 4-way head-to-head comparison (**GPU | CPU | Monitor | RAM**) backed by indexed JSON catalogs (200 models each).
-- **System Benchmark:** Standardized CPU single/multi-core, SIMD RAM bandwidth, multi-disk unbuffered (`FILE_FLAG_NO_BUFFERING`) read/write, and fullscreen 3-stage Three.js 3D GPU benchmark with V-Sync-independent measurement.
-- **Built-in Auto-Updater & Feedback:** Periodic background update checks, startup auto-download, SHA-256 verification, bug reports & suggestions, and full **English / Turkish** localization.
+- **Real-Time System Monitoring:** Live CPU, RAM (SMBIOS / `system_profiler`), multi-GPU (dedicated & integrated), storage (`NVMe SSD` / `SSD` / `HDD`), monitor (EDID / display resolution, Hz, size), GPU temperature & fan speed (RPM), and Optima's own CPU/GPU/RAM usage.
+- **Health & Warnings:** Instant disk occupancy warnings, GPU thermal/fan monitoring, dual-GPU visibility, and laptop EC fan notice.
+- **Upgrade Suggestions & Comparison:** Bottleneck analysis, desktop/laptop smart upgrade recommendations with **Refresh** buttons, and 4-way head-to-head comparison (**GPU | CPU | Monitor | RAM**) backed by 1,000-model auto-updating JSON catalogs (ETag delta refresh).
+- **System Benchmark:** Standardized CPU single/multi-core, SIMD RAM bandwidth, multi-disk unbuffered read/write, and fullscreen 3-stage Three.js 3D GPU benchmark with V-Sync-independent measurement.
+- **Built-in Auto-Updater & Feedback:** Periodic background update checks, startup auto-download (Windows), SHA-256 verification, bug reports & suggestions, and full **English / Turkish** localization.
 - **Themes & Density:** Deep **Dark** and eye-friendly matte **Dim** themes, plus **Comfortable / Compact** card density.
-- **Privacy First:** Zero hidden PowerShell calls (native Win32/SMBIOS/EDID/PDH/NVAPI). Anonymous telemetry is strictly opt-in and can be toggled or deleted anytime under **Settings → Privacy**.
+- **Privacy First:** Zero hidden PowerShell calls. Anonymous telemetry is strictly opt-in and can be toggled or deleted anytime under **Settings → Privacy**.
 
 ---
 
@@ -48,10 +63,16 @@ Windows only automatically trusts executables signed with a paid **EV Code Signi
 
 ## Verify Integrity (SHA-256)
 
-Check the downloaded executable using PowerShell and compare it with `SHA256SUMS.txt` from the release page:
+Check the downloaded file and compare it with `SHA256SUMS.txt` (or `.sha256` on macOS) from the release page:
 
 ```powershell
+# Windows (PowerShell)
 Get-FileHash Optima.exe -Algorithm SHA256
+```
+
+```bash
+# macOS (Terminal)
+shasum -a 256 Optima-macos-apple-silicon.dmg
 ```
 
 ---
