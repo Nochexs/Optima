@@ -1,66 +1,59 @@
 # Optima
 
-**Optima**, Windows için geliştirilmiş **açık kaynaklı, hafif ve modern** bir sistem analiz aracıdır. Tauri v2 (Rust + React + TypeScript + Tailwind CSS) ile geliştirilir; kurulum sihirbazına gerek kalmadan **tek bir `Optima.exe`** dosyası olarak çalışır ve kendini uygulama içinden otomatik günceller.
+**Optima** is a lightweight, modern, **open-source** system analysis tool for Windows built with **Tauri v2 (Rust + React + TypeScript + Tailwind CSS)**. It runs as a single portable executable (**`Optima.exe`**) with no installer required and updates itself automatically from inside the app.
 
 ---
 
-## İndir (Tek Dosya — Tek Tık)
+## Download (Single File)
 
-En güncel kararlı sürümü doğrudan indirmek için:
+- **[Download Optima.exe (Latest Release)](https://github.com/Nochexs/Optima/releases/latest/download/Optima.exe)**
+- **[All Releases & `SHA256SUMS.txt`](https://github.com/Nochexs/Optima/releases/latest)**
 
-- **[Optima.exe İndir (Latest Release)](https://github.com/Nochexs/Optima/releases/latest/download/Optima.exe)**
+> Just download and double-click. When a new version or build is released, Optima checks automatically and updates itself.
 
-> İndirip çift tıklamanız yeterlidir. Yeni bir sürüm yayınlandığında **Optima** otomatik indirip kapanarak kendini günceller ve tekrar açılır.
-
----
-
-## Windows "Bilgisayarınızı Korudu" (SmartScreen) Uyarısı
-
-### Ne ile karşılaşacaksınız?
-`Optima.exe` dosyasını ilk kez çalıştırdığınızda Windows Defender SmartScreen mavi veya kırmızı bir ekranla **"Windows bilgisayarınızı korudu" *(Windows protected your PC)*** uyarısı gösterebilir.
-
-### Bu uyarı neden çıkıyor?
-Windows, yalnızca ücretli **EV Kod İmzalama Sertifikası** ile imzalanmış ve yüksek indirme geçmişine sahip yazılımlara otomatik olarak güvenir. Optima **%100 açık kaynaklı, bağımsız ve ücretsiz** bir proje olduğu için bu sertifikayı içermez. Uyarı, dosyada zararlı kod tespit edildiği anlamına **gelmez**.
-
-### Uyarıyı nasıl geçip güvenle çalıştırırsınız?
-1. Aşağıdaki **SHA-256** ve **VirusTotal** doğrulamasını kontrol ederek dosyanın orijinalliğinden emin olun.
-2. SmartScreen penceresinde **Ek bilgi** *(More info)* bağlantısına tıklayın.
-3. **Yine de çalıştır** *(Run anyway)* butonuna tıklayın.
+### Requirements
+- 64-bit Windows 10 (up to date) or Windows 11.
+- **Microsoft Edge WebView2 Runtime** (pre-installed on Windows 11 and updated Windows 10).
 
 ---
 
-## Güvenlik Doğrulaması (SHA-256 & VirusTotal)
+## Features
 
-PowerShell üzerinden indirdiğiniz dosyanın özetini doğrulayabilirsiniz:
+- **Real-Time System Monitoring:** Live CPU, RAM (SMBIOS brand/DDR/speed), multi-GPU (dedicated & integrated), storage (`NVMe SSD` / `SSD` / `HDD`), monitor (EDID model/resolution/Hz/size), GPU temperature & fan speed (RPM), and Optima's own CPU/GPU/RAM usage.
+- **Health & Warnings:** Instant disk occupancy warnings, GPU thermal/fan monitoring, and dual-GPU visibility.
+- **Upgrade Suggestions & Comparison:** Bottleneck analysis and 4-way head-to-head comparison (**GPU | CPU | Monitor | RAM**) backed by indexed JSON catalogs (200 models each).
+- **System Benchmark:** Standardized CPU single/multi-core, SIMD RAM bandwidth, multi-disk unbuffered (`FILE_FLAG_NO_BUFFERING`) read/write, and fullscreen 3-stage Three.js 3D GPU benchmark with V-Sync-independent measurement.
+- **Built-in Auto-Updater & Feedback:** Periodic background update checks, startup auto-download, SHA-256 verification, bug reports & suggestions, and full **English / Turkish** localization.
+- **Themes & Density:** Deep **Dark** and eye-friendly matte **Dim** themes, plus **Comfortable / Compact** card density.
+- **Privacy First:** Zero hidden PowerShell calls (native Win32/SMBIOS/EDID/PDH/NVAPI). Anonymous telemetry is strictly opt-in and can be toggled or deleted anytime under **Settings → Privacy**.
+
+---
+
+## Windows SmartScreen Notice
+
+### What you might see
+On first launch, Windows Defender SmartScreen may display **"Windows protected your PC"**.
+
+### Why this happens
+Windows only automatically trusts executables signed with a paid **EV Code Signing Certificate** and high download reputation. Because Optima is a **100% open-source, independent, free** project, it does not carry a paid certificate. This warning does **not** mean the file is malicious.
+
+### How to run safely
+1. Verify the file hash against `SHA256SUMS.txt` on the [Releases](https://github.com/Nochexs/Optima/releases/latest) page.
+2. In the SmartScreen dialog, click **More info**.
+3. Click **Run anyway**.
+
+---
+
+## Verify Integrity (SHA-256)
+
+Check the downloaded executable using PowerShell and compare it with `SHA256SUMS.txt` from the release page:
 
 ```powershell
 Get-FileHash Optima.exe -Algorithm SHA256
 ```
 
-### Güncel `v1.0.0` Dosya Özeti & VirusTotal
-
-| Dosya | Boyut | SHA-256 | VirusTotal |
-| --- | --- | --- | --- |
-| `Optima.exe` | 10.77 MB | `62D6AEEEF59FFA94EAE5EDAC5EE20EA809B55C4266F0BA2F170FD2FCCEA15578` | [Hash ile Sorgula](https://www.virustotal.com/gui/file/62D6AEEEF59FFA94EAE5EDAC5EE20EA809B55C4266F0BA2F170FD2FCCEA15578) |
-
 ---
 
-## Kendi Veritabanını Kurma (Self-Hosting)
+## License
 
-1. [supabase/schema.sql](./supabase/schema.sql) dosyasını Supabase SQL Editor veya CLI üzerinden uygulayın (`app_updates`, `telemetry`, `missing_hardware` tabloları, RLS politikaları ve `report_missing_hardware` / `submit_telemetry` RPC fonksiyonları).
-2. Proje kökünde `.env.example` dosyasını `.env` olarak kopyalayıp `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANON_KEY` değerlerinizi girin.
-
----
-
-## English Summary
-
-**Optima** is a lightweight, single-file, open-source Windows system analysis tool built with **Tauri v2 (Rust + React + TypeScript + Tailwind CSS)** with built-in self-updating.
-
-- **Download:** [Optima.exe (Latest Release)](https://github.com/Nochexs/Optima/releases/latest/download/Optima.exe)
-- **SmartScreen Notice:** Unsigned open-source binary — verify the SHA-256 hash above, then click **More info → Run anyway**.
-- **Verify SHA-256:** `Get-FileHash Optima.exe -Algorithm SHA256`
-- **Database Setup:** Apply [supabase/schema.sql](./supabase/schema.sql) and copy `.env.example` → `.env`.
-
-## Lisans / License
-
-MIT
+[MIT](./LICENSE)
