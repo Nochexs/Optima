@@ -31,6 +31,8 @@
 
 ## Windows SmartScreen Notice
 
+![How to bypass Windows SmartScreen for Optima.exe](./assets/smartscreen-guide.gif)
+
 ### What you might see
 On first launch, Windows Defender SmartScreen may display **"Windows protected your PC"**.
 
