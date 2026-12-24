@@ -8,6 +8,7 @@
 
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
 [![CI](https://github.com/Nochexs/Optima/actions/workflows/ci.yml/badge.svg)](https://github.com/Nochexs/Optima/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Nochexs/Optima/badge)](https://scorecard.dev/viewer/?uri=github.com/Nochexs/Optima)
 [![Release](https://img.shields.io/github/v/release/Nochexs/Optima?color=10b981)](https://github.com/Nochexs/Optima/releases/latest)
 [![OS](https://img.shields.io/badge/OS-Windows%2010%2F11%20x64-334155.svg)](#quick-start)
 
