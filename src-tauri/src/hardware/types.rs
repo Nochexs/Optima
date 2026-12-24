@@ -95,6 +95,21 @@ pub struct GpuInfo {
     pub kind: String, // "dedicated" | "integrated"
 }
 
+/// Dizüstü sistemlerde pil durumu, sağlık yüzdesi ve kapasite bilgisi
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatteryInfo {
+    pub charge_percent: u8,
+    pub is_charging: bool,
+    pub is_plugged_in: bool,
+    pub status: String, // "charging" | "discharging" | "full" | "ac"
+    pub health_percent: Option<u8>,
+    pub design_capacity_mwh: Option<u32>,
+    pub full_charge_capacity_mwh: Option<u32>,
+    pub cycle_count: Option<u32>,
+    pub time_remaining_min: Option<u32>,
+}
+
 /// Arayüze gönderilen tam sistem anlık görüntüsü
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -111,6 +126,7 @@ pub struct SystemSnapshot {
     pub gpus: Vec<GpuInfo>,
     pub disks: Vec<DiskInfo>,
     pub monitors: Vec<MonitorInfo>,
+    pub battery: Option<BatteryInfo>,
     pub app_usage: AppUsage,
     pub sensors: SensorSnapshot,
 }

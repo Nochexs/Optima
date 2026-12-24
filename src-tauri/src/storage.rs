@@ -1,6 +1,6 @@
 // Yerel kullanıcı yapılandırma dosyası (%APPDATA%\com.optima.app\user.json) yönetimi
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::{AppHandle, Manager};
 
@@ -21,31 +21,16 @@ fn resolve_user_file_path(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir.join("user.json"))
 }
 
-/// user.json içeriğini okur; dosya henüz yoksa None döndürür
-#[tauri::command]
-pub fn read_user_file(app: AppHandle) -> Result<Option<String>, String> {
-    let path = resolve_user_file_path(&app)?;
-    if !path.exists() {
-        return Ok(None);
-    }
-
-    let content = fs::read_to_string(&path)
-        .map_err(|e| format!("user.json okunamadı: {e}"))?;
-    Ok(Some(content))
-}
-
-/// user.json içeriğini atomik olarak (benzersiz geçici dosya ve MoveFileExW ile) yazar
-#[tauri::command]
-pub fn write_user_file(app: AppHandle, content: String) -> Result<(), String> {
-    let path = resolve_user_file_path(&app)?;
+/// Dosyayı atomik olarak (benzersiz geçici dosya ve MoveFileExW/rename ile) yazar
+fn write_file_atomic(path: &Path, content: &str, prefix: &str) -> Result<(), String> {
     let parent = path
         .parent()
         .ok_or_else(|| "Uygulama veri klasörü belirlenemedi.".to_string())?;
     let seq = WRITE_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let tmp_path = parent.join(format!("user.{}.{}.tmp", std::process::id(), seq));
+    let tmp_path = parent.join(format!("{prefix}.{}.{}.tmp", std::process::id(), seq));
 
     fs::write(&tmp_path, content.as_bytes())
-        .map_err(|e| format!("Geçici user.json yazılamadı: {e}"))?;
+        .map_err(|e| format!("Geçici {prefix} yazılamadı: {e}"))?;
 
     #[cfg(target_os = "windows")]
     {
@@ -74,19 +59,39 @@ pub fn write_user_file(app: AppHandle, content: String) -> Result<(), String> {
         if ok == 0 {
             let err = std::io::Error::last_os_error();
             let _ = fs::remove_file(&tmp_path);
-            return Err(format!("user.json atomik olarak kaydedilemedi: {err}"));
+            return Err(format!("{prefix} atomik olarak kaydedilemedi: {err}"));
         }
     }
 
     #[cfg(not(target_os = "windows"))]
     {
-        if let Err(e) = fs::rename(&tmp_path, &path) {
+        if let Err(e) = fs::rename(&tmp_path, path) {
             let _ = fs::remove_file(&tmp_path);
-            return Err(format!("user.json kaydedilemedi: {e}"));
+            return Err(format!("{prefix} kaydedilemedi: {e}"));
         }
     }
 
     Ok(())
+}
+
+/// user.json içeriğini okur; dosya henüz yoksa None döndürür
+#[tauri::command]
+pub fn read_user_file(app: AppHandle) -> Result<Option<String>, String> {
+    let path = resolve_user_file_path(&app)?;
+    if !path.exists() {
+        return Ok(None);
+    }
+
+    let content = fs::read_to_string(&path)
+        .map_err(|e| format!("user.json okunamadı: {e}"))?;
+    Ok(Some(content))
+}
+
+/// user.json içeriğini atomik olarak (benzersiz geçici dosya ve MoveFileExW ile) yazar
+#[tauri::command]
+pub fn write_user_file(app: AppHandle, content: String) -> Result<(), String> {
+    let path = resolve_user_file_path(&app)?;
+    write_file_atomic(&path, &content, "user.json")
 }
 
 /// Masaüstünde Optima.lnk kısayolunun zaten mevcut olup olmadığını kontrol eder

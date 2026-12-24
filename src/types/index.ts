@@ -18,7 +18,7 @@ export type TempUnit = 'C' | 'F';
 
 export type LanguageCode = 'tr' | 'en';
 
-export type ThemeMode = 'dark' | 'light';
+export type ThemeMode = 'dark' | 'light' | 'midnight' | 'forest';
 
 export type CardDensity = 'comfortable' | 'compact';
 
@@ -90,6 +90,18 @@ export interface GpuInfo {
   kind: 'dedicated' | 'integrated' | string;
 }
 
+export interface BatteryInfo {
+  chargePercent: number;
+  isCharging: boolean;
+  isPluggedIn: boolean;
+  status: 'charging' | 'discharging' | 'full' | 'ac' | string;
+  healthPercent: number | null;
+  designCapacityMwh: number | null;
+  fullChargeCapacityMwh: number | null;
+  cycleCount: number | null;
+  timeRemainingMin: number | null;
+}
+
 export interface SystemSnapshot {
   osVersion: string;
   cpuName: string;
@@ -103,6 +115,7 @@ export interface SystemSnapshot {
   gpus: GpuInfo[];
   disks: DiskInfo[];
   monitors: MonitorInfo[];
+  battery: BatteryInfo | null;
   appUsage: AppUsage;
   sensors: SensorSnapshot;
 }

@@ -62,6 +62,7 @@ const FALLBACK_SNAPSHOT: SystemSnapshot = {
       isPrimary: true,
     },
   ],
+  battery: null,
   appUsage: {
     cpuPercent: 0.4,
     ramMb: 48.2,

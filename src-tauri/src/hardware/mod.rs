@@ -1,6 +1,7 @@
 // Donanım ve sistem izleme ana koordinasyon modülü
 // Antivirüs yanlış uyarılarını (false positive) önlemek için gizli PowerShell çağrısı içermez.
 mod app_usage;
+mod battery;
 mod disks;
 mod gpu;
 mod monitors;
@@ -17,6 +18,7 @@ use tauri::{AppHandle, Emitter, State};
 use app_usage::collect_app_usage;
 #[cfg(target_os = "windows")]
 use app_usage::GpuPdhSampler;
+use battery::collect_battery;
 use disks::collect_disks;
 pub(crate) use disks::is_nvme_mount_point;
 use gpu::{detect_gpus, detect_has_nvidia};
@@ -26,13 +28,15 @@ use sensors::query_sensor_sidecar;
 #[cfg(target_os = "windows")]
 use sensors::NvApiFanReader;
 
+use types::BatteryInfo;
 pub use types::{DiskInfo, GpuInfo, MonitorInfo, RamDetails, SystemSnapshot};
 
-/// Disk ve monitör listeleri için kademeli yenileme önbelleği
+/// Disk, monitör ve pil verileri için kademeli yenileme önbelleği
 struct SlowHardwareCache {
     last_refresh: Option<Instant>,
     disks: Vec<DiskInfo>,
     monitors: Vec<MonitorInfo>,
+    battery: Option<BatteryInfo>,
 }
 
 impl SlowHardwareCache {
@@ -41,6 +45,7 @@ impl SlowHardwareCache {
             last_refresh: None,
             disks: Vec::new(),
             monitors: Vec::new(),
+            battery: None,
         }
     }
 }
@@ -142,8 +147,8 @@ fn build_snapshot(
     );
     drop(sys);
 
-    // Disk ve monitör sorgularını yalnızca zorla istendiğinde veya 10 sn'de bir yenile
-    let (disks, monitors) = {
+    // Disk, monitör ve pil sorgularını yalnızca zorla istendiğinde veya 10 sn'de bir yenile
+    let (disks, monitors, battery) = {
         let mut cache = slow_cache_arc.lock().unwrap_or_else(|e| e.into_inner());
         let expired = cache
             .last_refresh
@@ -152,9 +157,14 @@ fn build_snapshot(
         if force_slow || expired {
             cache.disks = collect_disks();
             cache.monitors = collect_monitors();
+            cache.battery = collect_battery();
             cache.last_refresh = Some(Instant::now());
         }
-        (cache.disks.clone(), cache.monitors.clone())
+        (
+            cache.disks.clone(),
+            cache.monitors.clone(),
+            cache.battery.clone(),
+        )
     };
 
     let sensors = query_sensor_sidecar(
@@ -176,6 +186,7 @@ fn build_snapshot(
         gpus: gpus.to_vec(),
         disks,
         monitors,
+        battery,
         app_usage,
         sensors,
     }

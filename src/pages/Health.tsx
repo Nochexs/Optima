@@ -1,5 +1,7 @@
 import {
   AlertTriangle,
+  Battery,
+  BatteryCharging,
   CheckCircle2,
   Fan,
   Gpu,
@@ -42,6 +44,81 @@ export function Health({ snapshot, tempUnit, t }: HealthProps) {
       );
     }
   }
+  if (
+    snapshot.battery !== null &&
+    snapshot.battery.healthPercent !== null &&
+    snapshot.battery.healthPercent < 80
+  ) {
+    warnings.push(t.health.batteryHealthWarning(snapshot.battery.healthPercent));
+  }
+
+  const battery = snapshot.battery;
+  const batteryStatusText = battery
+    ? battery.status === 'charging' || battery.isCharging
+      ? t.dashboard.batteryCharging
+      : battery.status === 'full'
+        ? t.dashboard.batteryFull
+        : battery.status === 'ac' || battery.isPluggedIn
+          ? t.dashboard.batteryPlugged
+          : t.dashboard.batteryDischarging
+    : null;
+  const batteryIconClass = battery
+    ? battery.isCharging || battery.chargePercent >= 50
+      ? 'text-emerald-400'
+      : battery.chargePercent >= 20
+        ? 'text-amber-400'
+        : 'text-rose-400'
+    : 'text-emerald-400';
+  const batteryChargeBarClass = battery
+    ? battery.isCharging || battery.chargePercent >= 50
+      ? 'bg-emerald-400/80'
+      : battery.chargePercent >= 20
+        ? 'bg-amber-400/80'
+        : 'bg-rose-400/80'
+    : 'bg-emerald-400/80';
+  const batteryTimeText =
+    battery &&
+    !battery.isPluggedIn &&
+    battery.timeRemainingMin !== null &&
+    battery.timeRemainingMin > 0
+      ? t.dashboard.batteryTimeRemaining(
+          Math.floor(battery.timeRemainingMin / 60),
+          battery.timeRemainingMin % 60,
+        )
+      : null;
+  const batteryHealthPercent = battery?.healthPercent ?? null;
+  const batteryHealthLabelText =
+    batteryHealthPercent === null
+      ? null
+      : batteryHealthPercent >= 80
+        ? t.health.batteryHealthGood
+        : batteryHealthPercent >= 60
+          ? t.health.batteryHealthFair
+          : t.health.batteryHealthLow;
+  const batteryHealthPillClass =
+    batteryHealthPercent === null
+      ? ''
+      : batteryHealthPercent >= 80
+        ? 'border-emerald-400/25 bg-emerald-500/10 text-emerald-300'
+        : batteryHealthPercent >= 60
+          ? 'border-amber-400/25 bg-amber-500/10 text-amber-300'
+          : 'border-rose-400/25 bg-rose-500/10 text-rose-300';
+  const batteryHealthBarClass =
+    batteryHealthPercent === null
+      ? 'bg-emerald-400/80'
+      : batteryHealthPercent >= 80
+        ? 'bg-emerald-400/80'
+        : batteryHealthPercent >= 60
+          ? 'bg-amber-400/80'
+          : 'bg-rose-400/80';
+  const hasCapacity =
+    battery !== null &&
+    battery.fullChargeCapacityMwh !== null &&
+    battery.designCapacityMwh !== null &&
+    battery.fullChargeCapacityMwh > 0 &&
+    battery.designCapacityMwh > 0;
+  const hasCycleCount =
+    battery !== null && battery.cycleCount !== null && battery.cycleCount > 0;
 
   return (
     <div className="space-y-6">
@@ -117,6 +194,124 @@ export function Health({ snapshot, tempUnit, t }: HealthProps) {
           </p>
         </GlassCard>
       </div>
+
+      {battery !== null && (
+        <GlassCard>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
+              {battery.isCharging ? (
+                <BatteryCharging className={`h-4 w-4 ${batteryIconClass}`} />
+              ) : (
+                <Battery className={`h-4 w-4 ${batteryIconClass}`} />
+              )}
+              <span>{t.health.batteryTitle}</span>
+            </div>
+            {batteryStatusText && (
+              <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
+                {batteryStatusText}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-white/10 bg-black/20 p-3.5 tabular-nums">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                {t.health.batteryCharge}
+              </p>
+              <p className="mt-2 text-xl font-semibold text-white">
+                %{battery.chargePercent}
+              </p>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${batteryChargeBarClass}`}
+                  style={{
+                    width: `${Math.min(100, Math.max(0, battery.chargePercent))}%`,
+                  }}
+                />
+              </div>
+              {batteryTimeText && (
+                <p className="mt-1.5 text-[11px] text-slate-400">
+                  {batteryTimeText}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-black/20 p-3.5 tabular-nums">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                {t.health.batteryHealthLabel}
+              </p>
+              {batteryHealthPercent !== null ? (
+                <>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <p className="text-xl font-semibold text-white">
+                      %{batteryHealthPercent}
+                    </p>
+                    {batteryHealthLabelText && (
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${batteryHealthPillClass}`}
+                      >
+                        {batteryHealthLabelText}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${batteryHealthBarClass}`}
+                      style={{
+                        width: `${Math.min(100, Math.max(0, batteryHealthPercent))}%`,
+                      }}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="mt-2 text-xl font-semibold text-white">—</p>
+                  <p className="mt-1.5 text-[11px] text-slate-400">
+                    {t.health.batteryUnavailable}
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-black/20 p-3.5 tabular-nums">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                {t.health.batteryCapacity}
+              </p>
+              {hasCapacity ? (
+                <p className="mt-2 text-lg font-semibold text-white">
+                  {(battery.fullChargeCapacityMwh! / 1000).toFixed(1)} /{' '}
+                  {(battery.designCapacityMwh! / 1000).toFixed(1)} Wh
+                </p>
+              ) : (
+                <>
+                  <p className="mt-2 text-xl font-semibold text-white">—</p>
+                  <p className="mt-1.5 text-[11px] text-slate-400">
+                    {t.health.batteryUnavailable}
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-black/20 p-3.5 tabular-nums">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                {t.health.batteryCycleCount}
+              </p>
+              {hasCycleCount ? (
+                <p className="mt-2 text-xl font-semibold text-white">
+                  {battery.cycleCount!.toLocaleString()}
+                </p>
+              ) : (
+                <>
+                  <p className="mt-2 text-xl font-semibold text-white">—</p>
+                  <p className="mt-1.5 text-[11px] text-slate-400">
+                    {t.health.batteryUnavailable}
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        </GlassCard>
+      )}
 
       <GlassCard>
         <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">

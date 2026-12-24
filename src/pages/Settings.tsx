@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import {
+  Check,
   Database,
   ExternalLink,
   Eye,
@@ -73,11 +74,21 @@ export function Settings({
   );
   const [refreshingDb, setRefreshingDb] = useState(false);
   const [dbMessage, setDbMessage] = useState('');
+  const [hasShortcut, setHasShortcut] = useState(false);
+  const [creatingShortcut, setCreatingShortcut] = useState(false);
+  const [shortcutMessage, setShortcutMessage] = useState('');
   const [, setTimeTick] = useState(0);
+  const isTauri =
+    typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
   useEffect(() => {
     void getCurrentAppVersion().then(setAppVersion);
-  }, []);
+    if (isTauri) {
+      void invoke<boolean>('has_desktop_shortcut')
+        .then(setHasShortcut)
+        .catch(() => {});
+    }
+  }, [isTauri]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setTimeTick((n) => n + 1), 30_000);
@@ -111,6 +122,22 @@ export function Settings({
           )
         : `${t.settings.errorPrefix}: ${res.error}`,
     );
+  };
+
+  const handleCreateShortcut = async () => {
+    if (!isTauri) return;
+    setCreatingShortcut(true);
+    setShortcutMessage('');
+    try {
+      await invoke<void>('create_desktop_shortcut');
+      setHasShortcut(true);
+      setShortcutMessage(t.settings.shortcutCreated);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setShortcutMessage(`${t.settings.shortcutError}: ${msg}`);
+    } finally {
+      setCreatingShortcut(false);
+    }
   };
 
   return (
@@ -315,24 +342,31 @@ export function Settings({
             <p className="text-sm font-medium text-white">{t.settings.theme}</p>
             <p className="text-xs text-slate-400">{t.settings.themeDesc}</p>
           </div>
-          <div className="inline-flex rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
+          <div className="inline-flex flex-wrap justify-end gap-1 rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
             {(
               [
-                { value: 'dark', label: t.settings.themeDark },
-                { value: 'light', label: t.settings.themeLight },
+                { value: 'dark', label: t.settings.themeDark, swatch: '#12151b' },
+                { value: 'light', label: t.settings.themeLight, swatch: '#2a303a' },
+                { value: 'midnight', label: t.settings.themeMidnight, swatch: '#152340' },
+                { value: 'forest', label: t.settings.themeForest, swatch: '#162b23' },
               ] as const
-            ).map(({ value, label }) => (
+            ).map(({ value, label, swatch }) => (
               <button
                 key={value}
                 type="button"
                 onClick={() => onChangeSettings({ ...settings, theme: value })}
-                className={`rounded-lg px-3 py-1 font-medium transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium transition ${
                   settings.theme === value
                     ? 'bg-white/15 text-white'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                {label}
+                <span
+                  aria-hidden="true"
+                  className="h-2.5 w-2.5 rounded-full border border-white/25"
+                  style={{ backgroundColor: swatch }}
+                />
+                <span>{label}</span>
               </button>
             ))}
           </div>
@@ -443,6 +477,35 @@ export function Settings({
             className="h-4 w-4 accent-sky-400"
           />
         </label>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+          <div>
+            <p className="text-sm font-medium text-white">
+              {t.settings.desktopShortcut}
+            </p>
+            <p className="text-xs text-slate-400">
+              {t.settings.desktopShortcutDesc}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!isTauri || creatingShortcut}
+            onClick={() => void handleCreateShortcut()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-white/15 disabled:opacity-50"
+          >
+            {hasShortcut && <Check className="h-3.5 w-3.5 text-emerald-400" />}
+            <span>
+              {creatingShortcut
+                ? t.shortcut.creating
+                : hasShortcut
+                  ? t.settings.shortcutExists
+                  : t.settings.createShortcutBtn}
+            </span>
+          </button>
+        </div>
+        {shortcutMessage && (
+          <p className="text-xs text-sky-300">{shortcutMessage}</p>
+        )}
       </GlassCard>
 
       {/* 5. Hakkında */}

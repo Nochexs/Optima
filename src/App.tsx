@@ -49,6 +49,7 @@ const INITIAL_SNAPSHOT: SystemSnapshot = {
   gpus: [],
   disks: [],
   monitors: [],
+  battery: null,
   appUsage: {
     cpuPercent: 0,
     ramMb: 0,

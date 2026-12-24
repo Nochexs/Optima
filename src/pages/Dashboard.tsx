@@ -1,4 +1,6 @@
 import {
+  Battery,
+  BatteryCharging,
   CheckCircle2,
   Cpu,
   Fan,
@@ -68,11 +70,78 @@ export function Dashboard({
   const hasHighCpu = snapshot.cpuUsagePercent >= 85;
   const hasHighTemp = (snapshot.sensors.gpuTempC ?? 0) >= 85;
   const hasFullDisk = snapshot.disks.some((d) => d.usedPercent >= 90);
-  const warningCount = [hasHighRam, hasHighCpu, hasHighTemp, hasFullDisk].filter(
-    Boolean,
-  ).length;
+  const hasLowBatteryHealth =
+    snapshot.battery !== null &&
+    snapshot.battery.healthPercent !== null &&
+    snapshot.battery.healthPercent < 80;
+  const warningCount = [
+    hasHighRam,
+    hasHighCpu,
+    hasHighTemp,
+    hasFullDisk,
+    hasLowBatteryHealth,
+  ].filter(Boolean).length;
 
   const primaryDisk = snapshot.disks[0];
+  const battery = snapshot.battery;
+  const batteryStatusText = battery
+    ? battery.status === 'charging' || battery.isCharging
+      ? t.dashboard.batteryCharging
+      : battery.status === 'full'
+        ? t.dashboard.batteryFull
+        : battery.status === 'ac' || battery.isPluggedIn
+          ? t.dashboard.batteryPlugged
+          : t.dashboard.batteryDischarging
+    : null;
+  const batteryBarClass = battery
+    ? battery.isCharging || battery.chargePercent >= 50
+      ? 'bg-emerald-400/80'
+      : battery.chargePercent >= 20
+        ? 'bg-amber-400/80'
+        : 'bg-rose-400/80'
+    : 'bg-emerald-400/80';
+  const batteryIconClass = battery
+    ? battery.isCharging || battery.chargePercent >= 50
+      ? 'text-emerald-400'
+      : battery.chargePercent >= 20
+        ? 'text-amber-400'
+        : 'text-rose-400'
+    : 'text-emerald-400';
+  const batteryHealthPillClass =
+    battery?.healthPercent !== null && battery?.healthPercent !== undefined
+      ? battery.healthPercent >= 80
+        ? 'border-emerald-400/25 bg-emerald-500/10 text-emerald-300'
+        : battery.healthPercent >= 60
+          ? 'border-amber-400/25 bg-amber-500/10 text-amber-300'
+          : 'border-rose-400/25 bg-rose-500/10 text-rose-300'
+      : '';
+  const batteryTimeText =
+    battery &&
+    !battery.isPluggedIn &&
+    battery.timeRemainingMin !== null &&
+    battery.timeRemainingMin > 0
+      ? t.dashboard.batteryTimeRemaining(
+          Math.floor(battery.timeRemainingMin / 60),
+          battery.timeRemainingMin % 60,
+        )
+      : null;
+  const batteryCapacityText =
+    battery &&
+    battery.fullChargeCapacityMwh !== null &&
+    battery.designCapacityMwh !== null &&
+    battery.fullChargeCapacityMwh > 0 &&
+    battery.designCapacityMwh > 0
+      ? `${(battery.fullChargeCapacityMwh / 1000).toFixed(1)} / ${(battery.designCapacityMwh / 1000).toFixed(1)} Wh`
+      : null;
+  const batteryCycleText =
+    battery && battery.cycleCount !== null && battery.cycleCount > 0
+      ? t.dashboard.batteryCycles(battery.cycleCount)
+      : null;
+  const batteryMetaParts = [
+    batteryTimeText,
+    batteryCapacityText,
+    batteryCycleText,
+  ].filter(Boolean) as string[];
 
   return (
     <div className={isCompact ? 'space-y-4' : 'space-y-6'}>
@@ -311,6 +380,55 @@ export function Dashboard({
             {t.dashboard.osSubtitle}
           </p>
         </GlassCard>
+
+        {battery !== null && (
+          <GlassCard className="md:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400">
+              <span className="inline-flex items-center gap-2 text-xs uppercase tracking-wider">
+                {battery.isCharging ? (
+                  <BatteryCharging className={`h-4 w-4 ${batteryIconClass}`} />
+                ) : (
+                  <Battery className={`h-4 w-4 ${batteryIconClass}`} />
+                )}
+                {t.dashboard.battery}
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {batteryStatusText && (
+                  <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
+                    {batteryStatusText}
+                  </span>
+                )}
+                {battery.healthPercent !== null && (
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium tabular-nums ${batteryHealthPillClass}`}
+                  >
+                    {t.dashboard.batteryHealth}: %{battery.healthPercent}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
+              <p className="text-2xl font-semibold tabular-nums text-white">
+                %{battery.chargePercent}
+              </p>
+              {batteryMetaParts.length > 0 && (
+                <p className="text-xs text-slate-400 tabular-nums">
+                  {batteryMetaParts.join(' · ')}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${batteryBarClass}`}
+                style={{
+                  width: `${Math.min(100, Math.max(0, battery.chargePercent))}%`,
+                }}
+              />
+            </div>
+          </GlassCard>
+        )}
       </div>
 
       {/* Monitör Bilgileri */}

@@ -67,7 +67,12 @@ function sanitizeUserProfile(raw: Partial<UserProfile> | null | undefined): User
         rawSettings.language === 'tr' || rawSettings.language === 'en'
           ? rawSettings.language
           : detectSystemLanguage(),
-      theme: rawSettings.theme === 'light' ? 'light' : 'dark',
+      theme:
+        rawSettings.theme === 'light' ||
+        rawSettings.theme === 'midnight' ||
+        rawSettings.theme === 'forest'
+          ? rawSettings.theme
+          : 'dark',
       checkUpdatesOnLaunch:
         typeof rawSettings.checkUpdatesOnLaunch === 'boolean'
           ? rawSettings.checkUpdatesOnLaunch
