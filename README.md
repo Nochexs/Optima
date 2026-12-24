@@ -1,98 +1,84 @@
-<div align="center">
+<p align="left">
+  <img src="src-tauri/icons/128x128.png" width="56" alt="Optima" align="left" />
+  <strong>&nbsp;&nbsp;Optima</strong><br />
+  &nbsp;&nbsp;Fast, portable Windows hardware inspection &amp; benchmarking built on Tauri v2 and Rust.
+</p>
 
-<img src="src-tauri/icons/128x128.png" width="80" alt="Optima Logo" />
+<br clear="left" />
 
-# Optima
-**Lightweight. Transparent. Yours.**
-
-A fast, open-source Windows system analysis, health monitoring, and benchmarking tool built with **Tauri v2 (Rust + React + TypeScript + Tailwind CSS)**.
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-0ea5e9.svg)](./LICENSE)
 [![CI](https://github.com/Nochexs/Optima/actions/workflows/ci.yml/badge.svg)](https://github.com/Nochexs/Optima/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/Nochexs/Optima?label=Release&color=0ea5e9)](https://github.com/Nochexs/Optima/releases/latest)
-[![Platform: Windows](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-lightgray.svg)](#requirements)
-[![Tauri v2](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB.svg)](https://v2.tauri.app/)
-
-</div>
-
-<br />
-
-> [!NOTE]
-> **Optima** is built by a solo developer with the help of **AI coding tools**. It has not had an external third-party security audit yet, and prebuilt `Optima.exe` binaries are currently unsigned (Windows Defender SmartScreen may show an unrecognized developer prompt unless built from source). Always verify downloads with `SHA256SUMS.txt`.
+[![Release](https://img.shields.io/github/v/release/Nochexs/Optima?color=10b981)](https://github.com/Nochexs/Optima/releases/latest)
+[![OS](https://img.shields.io/badge/OS-Windows%2010%2F11%20x64-334155.svg)](#quick-start)
 
 ---
 
-## Download
+## Quick Start
 
-- **[Download Optima.exe (Latest Portable Release)](https://github.com/Nochexs/Optima/releases/latest/download/Optima.exe)**
-- **[All Releases & `SHA256SUMS.txt`](https://github.com/Nochexs/Optima/releases/latest)**
+Grab the portable single-file executable — no installer, no background services, no account required.
 
-> Just download and double-click. Optima checks for updates automatically and verifies SHA-256 checksums before applying them.
+- **Binary:** [`Optima.exe` (Latest Release)](https://github.com/Nochexs/Optima/releases/latest/download/Optima.exe)
+- **Checksums:** [`SHA256SUMS.txt`](https://github.com/Nochexs/Optima/releases/latest)
+- **Requirements:** 64-bit Windows 10 or 11 with **Microsoft Edge WebView2 Runtime** (included by default on Windows 11 and updated Windows 10).
 
-### Requirements
-- **Windows:** 64-bit Windows 10 (up to date) or Windows 11 with **Microsoft Edge WebView2 Runtime** (pre-installed on Windows 11 and updated Windows 10).
-
----
-
-## How It Works
-
-- **Real-Time System Monitoring:** Live CPU, RAM (SMBIOS), multi-GPU (dedicated & integrated), storage (`NVMe SSD` / `SSD` / `HDD`), monitor (EDID resolution, Hz, size), GPU temperature & fan speed (RPM), and Optima's own CPU/GPU/RAM usage.
-- **Health & Laptop Battery:** Instant disk occupancy warnings, GPU thermal/fan monitoring, dual-GPU visibility, laptop EC fan notice, and native laptop battery status & health (charge %, wear %, Wh capacity, cycle count — automatically hidden on desktops).
-- **Upgrade Suggestions & Comparison:** Bottleneck analysis, desktop/laptop smart upgrade recommendations with **Refresh** buttons, and 4-way head-to-head comparison (**GPU | CPU | Monitor | RAM**) backed by 1,000-model auto-updating JSON catalogs (ETag delta refresh).
-- **System Benchmark:** Standardized CPU single/multi-core, SIMD RAM bandwidth, multi-disk unbuffered read/write, and fullscreen 3-stage Three.js 3D GPU benchmark with V-Sync-independent measurement.
-- **Themes & Localization:** Four eye-friendly themes (**Dark**, **Dim**, **Midnight**, **Forest**), **Comfortable / Compact** card density, and full **English / Turkish** UI.
-- **Local JSON Access:** View, copy the path of, or directly open the folder containing `user.json` and the 4 hardware catalog JSON files from **Settings**.
-- **Privacy First:** Strictly opt-in anonymous telemetry that can be toggled or deleted anytime under **Settings → Privacy**.
+> Optima is an independent open-source project released without a paid EV code-signing certificate and has not undergone a formal third-party audit. Always check `SHA256SUMS.txt` before running a new download.
 
 ---
 
-## Windows SmartScreen Notice
+## Capabilities
 
-![How to bypass Windows SmartScreen for Optima.exe](./assets/smartscreen-guide.gif)
-
-1. Verify the downloaded file against `SHA256SUMS.txt` on the [Releases](https://github.com/Nochexs/Optima/releases/latest) page.
-2. Double-click `Optima.exe`.
-3. In the SmartScreen dialog, click **More info** → **Run anyway**.
-
-See [`VERIFYING_RELEASES.md`](./VERIFYING_RELEASES.md) for the full PowerShell verification steps.
+| Module | What Optima Does |
+| --- | --- |
+| **Live Telemetry** | Real-time CPU load, SMBIOS RAM specs, multi-GPU (dGPU/iGPU) detection, `NVMe SSD` / `SSD` / `HDD` classification, EDID monitor info, GPU temp & fan RPM, and Optima's own resource footprint. |
+| **Health & Battery** | Disk capacity warnings, thermal/fan monitoring with laptop EC notes, and native laptop battery health (charge %, wear %, Wh capacity, cycle count — hidden on desktops). |
+| **Benchmark Engine** | Standardized CPU single/multi-core, RAM bandwidth, multi-disk unbuffered I/O (`FILE_FLAG_NO_BUFFERING`), and fullscreen 3-stage Three.js 3D GPU test independent of display V-Sync. |
+| **Upgrades & Compare** | Bottleneck detection, smart desktop/laptop upgrade picks with refresh controls, and 4-way comparison (**GPU · CPU · Monitor · RAM**) using 1,000-entry ETag-synced JSON catalogs. |
+| **Personalization** | Four themes (**Dark**, **Dim**, **Midnight**, **Forest**), **Comfortable / Compact** density, English & Turkish UI, and one-click local JSON folder access from Settings. |
 
 ---
 
-## Security & Technical Details
+## Architecture & Security
 
-- **Zero Hidden PowerShell Calls:** Native Rust Win32 APIs (`SMBIOS`, `EDID`, `PDH`, `NVAPI`, `IOCTL_STORAGE_QUERY_PROPERTY`, `SetupAPI` / `IOCTL_BATTERY_*`) collect hardware data directly to prevent antivirus false positives.
-- **Hardened Auto-Updater:** Strict HTTPS release URL whitelist (`https://github.com/Nochexs/Optima/releases/`), minimum size & Windows PE (`MZ`) header validation, cache-busted downloads, and SHA-256 verification before replacement.
-- **Atomic Local Storage:** `user.json` and catalog JSON writes use unique temporary files with `MoveFileExW` (`MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH`) and an explicit catalog filename whitelist.
-- **Database Security:** Row Level Security (RLS) enabled with direct anonymous telemetry writes revoked in favor of validated `SECURITY DEFINER` RPCs.
-- **Continuous Verification:** Automated CI on `windows-latest` (`tsc`, `vite build`, `cargo check`, `cargo test`) plus weekly Dependabot updates.
+Optima reads hardware sensors directly through native Rust / Win32 APIs rather than spawning hidden PowerShell scripts, avoiding unnecessary overhead and antivirus false positives.
 
-Docs: [`SECURITY.md`](./SECURITY.md) · [`PRIVACY.md`](./PRIVACY.md) · [`VERIFYING_RELEASES.md`](./VERIFYING_RELEASES.md) · [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+- **Native Readers:** `SMBIOS`, `EDID`, `PDH`, `NVAPI`, `IOCTL_STORAGE_QUERY_PROPERTY`, `SetupAPI`, and `IOCTL_BATTERY_*`.
+- **Safe Updates:** HTTPS allowlist (`github.com/Nochexs/Optima/releases/`), minimum size & PE (`MZ`) header check, cache-busted downloads, and SHA-256 verification before replacement.
+- **Atomic Config Writes:** `user.json` and local catalog files are written via unique temp files and `MoveFileExW` with an explicit filename allowlist.
+- **Opt-In Telemetry Only:** Nothing leaves your machine unless you explicitly consent on first launch. Toggle or delete server-side records anytime in **Settings → Privacy**.
+- **CI & Dependencies:** Automated `windows-latest` checks (`tsc`, `vite build`, `cargo check`, `cargo test`) plus weekly Dependabot alerts.
 
-### Build from Source
+Documentation: [`SECURITY.md`](./SECURITY.md) · [`PRIVACY.md`](./PRIVACY.md) · [`VERIFYING_RELEASES.md`](./VERIFYING_RELEASES.md) · [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+
+---
+
+## First-Run Check (SHA-256 & SmartScreen)
+
+![Windows SmartScreen walkthrough for Optima.exe](./assets/smartscreen-guide.gif)
+
+```powershell
+Get-FileHash .\Optima.exe -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
+```
+
+Once the hash matches `SHA256SUMS.txt`, open `Optima.exe` and choose **More info → Run anyway** if SmartScreen prompts you.
+
+---
+
+## Build Locally
 
 ```bash
 npm ci
 npm run tauri dev
+```
 
-# Verify frontend & Rust checks
-npx tsc --noEmit
-npm run build
+```bash
+npx tsc --noEmit && npm run build
 cargo check --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 ---
 
-## Verify Integrity (SHA-256)
+## License
 
-```powershell
-# Windows (PowerShell)
-Get-FileHash .\Optima.exe -Algorithm SHA256
-Get-Content .\SHA256SUMS.txt
-```
-
----
-
-## Support & Feedback
-
-Optima is free, open-source software under the **[MIT License](./LICENSE)**. If you encounter a bug or have a suggestion, open an issue or use the built-in **Feedback** tab inside the app.
+Released under the [MIT License](./LICENSE).
