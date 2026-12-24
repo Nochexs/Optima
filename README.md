@@ -26,6 +26,18 @@ Grab the portable single-file executable — no installer, no background service
 
 ---
 
+## Preview
+
+| Dashboard (Dark) | System Health (Midnight) |
+| --- | --- |
+| ![Optima Dashboard - Dark Theme](assets/screenshots/dashboard-dark.png) | ![Optima Health - Midnight Theme](assets/screenshots/health-midnight.png) |
+
+| Upgrade Suggestions (Forest) | Settings (Dim) |
+| --- | --- |
+| ![Optima Upgrades - Forest Theme](assets/screenshots/upgrades-forest.png) | ![Optima Settings - Dim Theme](assets/screenshots/settings-dim.png) |
+
+---
+
 ## Capabilities
 
 | Module | What Optima Does |
