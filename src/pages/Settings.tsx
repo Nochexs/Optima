@@ -312,6 +312,34 @@ export function Settings({
 
         <div className="flex items-center justify-between border-t border-white/10 pt-4">
           <div>
+            <p className="text-sm font-medium text-white">{t.settings.theme}</p>
+            <p className="text-xs text-slate-400">{t.settings.themeDesc}</p>
+          </div>
+          <div className="inline-flex rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
+            {(
+              [
+                { value: 'dark', label: t.settings.themeDark },
+                { value: 'light', label: t.settings.themeLight },
+              ] as const
+            ).map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => onChangeSettings({ ...settings, theme: value })}
+                className={`rounded-lg px-3 py-1 font-medium transition ${
+                  settings.theme === value
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between border-t border-white/10 pt-4">
+          <div>
             <p className="text-sm font-medium text-white">{t.settings.tempUnit}</p>
             <p className="text-xs text-slate-400">{t.settings.tempUnitDesc}</p>
           </div>

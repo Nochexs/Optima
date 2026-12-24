@@ -17,25 +17,35 @@ export function TitleBar({ title = 'Optima', t }: TitleBarProps) {
   useEffect(() => {
     if (!isTauri) return;
     const appWindow = getCurrentWindow();
+    let cancelled = false;
     let unlisten: (() => void) | undefined;
 
     appWindow
       .isMaximized()
-      .then(setIsMaximized)
+      .then((val) => {
+        if (!cancelled) setIsMaximized(val);
+      })
       .catch(() => {});
 
     appWindow
       .onResized(() => {
         appWindow
           .isMaximized()
-          .then(setIsMaximized)
+          .then((val) => {
+            if (!cancelled) setIsMaximized(val);
+          })
           .catch(() => {});
       })
       .then((fn) => {
-        unlisten = fn;
+        if (cancelled) {
+          fn();
+        } else {
+          unlisten = fn;
+        }
       });
 
     return () => {
+      cancelled = true;
       if (unlisten) unlisten();
     };
   }, [isTauri]);

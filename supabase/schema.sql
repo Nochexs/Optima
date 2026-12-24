@@ -1,5 +1,5 @@
 -- Optima başlangıç veritabanı şeması (GitHub açık kaynak yedeği)
--- Bu dosya Supabase üzerinde uygulanan init_optima_schema migration'ı ile birebir aynıdır.
+-- Bu dosya Supabase üzerinde uygulanan canlı şema ve güvenlik kuralları ile uyumludur.
 
 -- 1. Uygulama güncellemeleri tablosu (herkese salt okunur)
 CREATE TABLE IF NOT EXISTS public.app_updates (
@@ -29,24 +29,25 @@ CREATE POLICY "app_updates_public_select"
   TO anon, authenticated
   USING (true);
 
--- Test amaçlı başlangıç v1.0.0 kaydı
+-- Başlangıç v1.0.0 kaydı
 INSERT INTO public.app_updates (version, title, changelog, download_url, is_mandatory, blocked_versions)
 VALUES (
   '1.0.0',
   'Optima v1.0.0 İlk Sürüm',
   'Temel donanım analizi, sağlık kontrolü, yükseltme önerileri ve güncelleme altyapısı eklendi.',
-  'https://github.com/optima-app/optima/releases/tag/v1.0.0',
+  'https://github.com/Nochexs/Optima/releases/download/v1.0.0/Optima.exe',
   false,
   '{}'
 )
 ON CONFLICT (version) DO NOTHING;
 
--- 2. Anonim telemetri tablosu (anon yalnızca INSERT/UPSERT, SELECT kapalı)
+-- 2. Anonim telemetri tablosu (doğrudan istemci erişimi kapalı; yalnızca SECURITY DEFINER RPC)
 CREATE TABLE IF NOT EXISTS public.telemetry (
   device_id TEXT PRIMARY KEY,
   os_version TEXT NOT NULL,
   cpu_name TEXT NOT NULL,
   gpu_name TEXT NOT NULL,
+  gpus JSONB NOT NULL DEFAULT '[]'::jsonb,
   ram_gb NUMERIC(6, 2) NOT NULL CHECK (ram_gb >= 0),
   app_version TEXT NOT NULL,
   monitor_name TEXT,
@@ -66,24 +67,10 @@ CREATE TABLE IF NOT EXISTS public.telemetry (
 ALTER TABLE public.telemetry ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.telemetry FROM anon, authenticated;
-GRANT INSERT, UPDATE ON public.telemetry TO anon, authenticated;
-
 DROP POLICY IF EXISTS "telemetry_anon_insert" ON public.telemetry;
-CREATE POLICY "telemetry_anon_insert"
-  ON public.telemetry
-  FOR INSERT
-  TO anon, authenticated
-  WITH CHECK (length(trim(device_id)) > 0);
-
 DROP POLICY IF EXISTS "telemetry_anon_update" ON public.telemetry;
-CREATE POLICY "telemetry_anon_update"
-  ON public.telemetry
-  FOR UPDATE
-  TO anon, authenticated
-  USING (false)
-  WITH CHECK (length(trim(device_id)) > 0);
 
--- 3. Anonim telemetri UPSERT RPC fonksiyonu (SELECT kapalı kalırken güvenli UPSERT)
+-- 3. Anonim telemetri UPSERT RPC fonksiyonu (girdi uzunluğu ve dizi sınırı korumalı)
 CREATE OR REPLACE FUNCTION public.submit_telemetry(
   p_device_id TEXT,
   p_os_version TEXT,
@@ -101,7 +88,8 @@ CREATE OR REPLACE FUNCTION public.submit_telemetry(
   p_ram_model TEXT DEFAULT NULL,
   p_ram_ddr_type TEXT DEFAULT NULL,
   p_ram_speed_mhz INTEGER DEFAULT NULL,
-  p_ram_sticks INTEGER DEFAULT NULL
+  p_ram_sticks INTEGER DEFAULT NULL,
+  p_gpus JSONB DEFAULT '[]'::jsonb
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -109,14 +97,26 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_device_id TEXT := trim(p_device_id);
+  v_device_id TEXT := trim(coalesce(p_device_id, ''));
   v_monitors JSONB := CASE
     WHEN p_monitors IS NOT NULL AND jsonb_typeof(p_monitors) = 'array' THEN p_monitors
     ELSE '[]'::jsonb
   END;
+  v_gpus JSONB := CASE
+    WHEN p_gpus IS NOT NULL AND jsonb_typeof(p_gpus) = 'array' THEN p_gpus
+    ELSE '[]'::jsonb
+  END;
 BEGIN
-  IF v_device_id = '' THEN
-    RAISE EXCEPTION 'device_id bos olamaz.';
+  IF length(v_device_id) < 16 OR length(v_device_id) > 128 THEN
+    RAISE EXCEPTION 'Gecersiz device_id.';
+  END IF;
+
+  IF jsonb_array_length(v_monitors) > 16 THEN
+    RAISE EXCEPTION 'Cok fazla monitor kaydi.';
+  END IF;
+
+  IF jsonb_array_length(v_gpus) > 8 THEN
+    RAISE EXCEPTION 'Cok fazla ekran karti kaydi.';
   END IF;
 
   INSERT INTO public.telemetry (
@@ -124,6 +124,7 @@ BEGIN
     os_version,
     cpu_name,
     gpu_name,
+    gpus,
     ram_gb,
     app_version,
     monitor_name,
@@ -140,20 +141,21 @@ BEGIN
   )
   VALUES (
     v_device_id,
-    coalesce(nullif(trim(p_os_version), ''), 'Windows'),
-    coalesce(nullif(trim(p_cpu_name), ''), 'Bilinmeyen CPU'),
-    coalesce(nullif(trim(p_gpu_name), ''), 'Bilinmeyen GPU'),
+    left(coalesce(nullif(trim(p_os_version), ''), 'Windows'), 200),
+    left(coalesce(nullif(trim(p_cpu_name), ''), 'Bilinmeyen CPU'), 200),
+    left(coalesce(nullif(trim(p_gpu_name), ''), 'Bilinmeyen GPU'), 200),
+    v_gpus,
     greatest(coalesce(p_ram_gb, 0), 0),
-    coalesce(nullif(trim(p_app_version), ''), '1.0.0'),
-    nullif(trim(coalesce(p_monitor_name, '')), ''),
-    nullif(trim(coalesce(p_monitor_resolution, '')), ''),
+    left(coalesce(nullif(trim(p_app_version), ''), '1.0.0'), 64),
+    left(nullif(trim(coalesce(p_monitor_name, '')), ''), 200),
+    left(nullif(trim(coalesce(p_monitor_resolution, '')), ''), 64),
     CASE WHEN p_monitor_refresh_hz IS NOT NULL AND p_monitor_refresh_hz > 0 THEN p_monitor_refresh_hz ELSE NULL END,
     CASE WHEN p_monitor_size_inch IS NOT NULL AND p_monitor_size_inch > 0 THEN p_monitor_size_inch ELSE NULL END,
-    nullif(trim(coalesce(p_monitor_panel, '')), ''),
+    left(nullif(trim(coalesce(p_monitor_panel, '')), ''), 64),
     v_monitors,
-    nullif(trim(coalesce(p_ram_brand, '')), ''),
-    nullif(trim(coalesce(p_ram_model, '')), ''),
-    nullif(trim(coalesce(p_ram_ddr_type, '')), ''),
+    left(nullif(trim(coalesce(p_ram_brand, '')), ''), 120),
+    left(nullif(trim(coalesce(p_ram_model, '')), ''), 200),
+    left(nullif(trim(coalesce(p_ram_ddr_type, '')), ''), 32),
     CASE WHEN p_ram_speed_mhz IS NOT NULL AND p_ram_speed_mhz > 0 THEN p_ram_speed_mhz ELSE NULL END,
     CASE WHEN p_ram_sticks IS NOT NULL AND p_ram_sticks > 0 THEN p_ram_sticks ELSE NULL END
   )
@@ -162,6 +164,7 @@ BEGIN
     os_version = EXCLUDED.os_version,
     cpu_name = EXCLUDED.cpu_name,
     gpu_name = EXCLUDED.gpu_name,
+    gpus = EXCLUDED.gpus,
     ram_gb = EXCLUDED.ram_gb,
     app_version = EXCLUDED.app_version,
     monitor_name = EXCLUDED.monitor_name,
@@ -178,10 +181,10 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.submit_telemetry(TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT, INTEGER, NUMERIC, TEXT, JSONB, TEXT, TEXT, TEXT, INTEGER, INTEGER) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.submit_telemetry(TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT, INTEGER, NUMERIC, TEXT, JSONB, TEXT, TEXT, TEXT, INTEGER, INTEGER) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.submit_telemetry(TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT, INTEGER, NUMERIC, TEXT, JSONB, TEXT, TEXT, TEXT, INTEGER, INTEGER, JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.submit_telemetry(TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT, INTEGER, NUMERIC, TEXT, JSONB, TEXT, TEXT, TEXT, INTEGER, INTEGER, JSONB) TO anon, authenticated;
 
--- 6. Kullanıcı gizlilik iznini kapattığında yalnızca kendi kaydını silen RPC fonksiyonu
+-- 4. Kullanıcı gizlilik iznini kapattığında yalnızca kendi kaydını silen RPC fonksiyonu
 CREATE OR REPLACE FUNCTION public.delete_telemetry(p_device_id TEXT)
 RETURNS void
 LANGUAGE plpgsql
@@ -189,10 +192,10 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_device_id TEXT := trim(p_device_id);
+  v_device_id TEXT := trim(coalesce(p_device_id, ''));
 BEGIN
-  IF v_device_id = '' THEN
-    RAISE EXCEPTION 'device_id bos olamaz.';
+  IF length(v_device_id) < 16 OR length(v_device_id) > 128 THEN
+    RAISE EXCEPTION 'Gecersiz device_id.';
   END IF;
 
   DELETE FROM public.telemetry WHERE device_id = v_device_id;
@@ -202,7 +205,7 @@ $$;
 REVOKE ALL ON FUNCTION public.delete_telemetry(TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.delete_telemetry(TEXT) TO anon, authenticated;
 
--- 7. Aynı sürüm altındaki ufak derleme/UI güncellemeleri (hotfix) tablosu (salt okunur)
+-- 5. Aynı sürüm altındaki ufak derleme/UI güncellemeleri (hotfix) tablosu (salt okunur)
 CREATE TABLE IF NOT EXISTS public.app_hotfixes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   version TEXT NOT NULL,
@@ -228,7 +231,7 @@ CREATE POLICY "app_hotfixes_public_select"
   TO anon, authenticated
   USING (true);
 
--- 8. Kullanıcı hata bildirimleri tablosu (is_solved: false = bekliyor, true = çözüldü)
+-- 6. Kullanıcı hata bildirimleri tablosu (is_solved: false = bekliyor, true = çözüldü)
 CREATE TABLE IF NOT EXISTS public.bug_reports (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 3 AND 160),
@@ -256,7 +259,8 @@ AS $$
 DECLARE
   v_title TEXT := trim(coalesce(p_title, ''));
   v_description TEXT := trim(coalesce(p_description, ''));
-  v_version TEXT := coalesce(nullif(trim(p_app_version), ''), '1.0.0');
+  v_version TEXT := left(coalesce(nullif(trim(p_app_version), ''), '1.0.0'), 64);
+  v_recent_count INTEGER;
 BEGIN
   IF length(v_title) < 3 OR length(v_title) > 160 THEN
     RAISE EXCEPTION 'Baslik 3 ile 160 karakter arasinda olmalidir.';
@@ -266,15 +270,32 @@ BEGIN
     RAISE EXCEPTION 'Konu 5 ile 4000 karakter arasinda olmalidir.';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM public.bug_reports
+    WHERE title = v_title
+      AND description = v_description
+      AND created_at >= now() - interval '60 seconds'
+  ) THEN
+    RAISE EXCEPTION 'Ayni bildirim kisa sure once gonderildi.';
+  END IF;
+
+  SELECT count(*) INTO v_recent_count
+  FROM public.bug_reports
+  WHERE created_at >= now() - interval '60 seconds';
+
+  IF v_recent_count >= 20 THEN
+    RAISE EXCEPTION 'Cok fazla istek gonderildi, lutfen biraz bekleyin.';
+  END IF;
+
   INSERT INTO public.bug_reports (title, description, app_version, os_version, is_solved)
-  VALUES (v_title, v_description, v_version, nullif(trim(coalesce(p_os_version, '')), ''), false);
+  VALUES (v_title, v_description, v_version, left(nullif(trim(coalesce(p_os_version, '')), ''), 200), false);
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.submit_bug_report(TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.submit_bug_report(TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
 
--- 9. Kullanıcı önerileri tablosu (is_solved: false = bekliyor, true = çözüldü)
+-- 7. Kullanıcı önerileri tablosu (is_solved: false = bekliyor, true = çözüldü)
 CREATE TABLE IF NOT EXISTS public.suggestions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 3 AND 160),
@@ -302,7 +323,8 @@ AS $$
 DECLARE
   v_title TEXT := trim(coalesce(p_title, ''));
   v_description TEXT := trim(coalesce(p_description, ''));
-  v_version TEXT := coalesce(nullif(trim(p_app_version), ''), '1.0.0');
+  v_version TEXT := left(coalesce(nullif(trim(p_app_version), ''), '1.0.0'), 64);
+  v_recent_count INTEGER;
 BEGIN
   IF length(v_title) < 3 OR length(v_title) > 160 THEN
     RAISE EXCEPTION 'Baslik 3 ile 160 karakter arasinda olmalidir.';
@@ -312,8 +334,25 @@ BEGIN
     RAISE EXCEPTION 'Konu 5 ile 4000 karakter arasinda olmalidir.';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM public.suggestions
+    WHERE title = v_title
+      AND description = v_description
+      AND created_at >= now() - interval '60 seconds'
+  ) THEN
+    RAISE EXCEPTION 'Ayni oneri kisa sure once gonderildi.';
+  END IF;
+
+  SELECT count(*) INTO v_recent_count
+  FROM public.suggestions
+  WHERE created_at >= now() - interval '60 seconds';
+
+  IF v_recent_count >= 20 THEN
+    RAISE EXCEPTION 'Cok fazla istek gonderildi, lutfen biraz bekleyin.';
+  END IF;
+
   INSERT INTO public.suggestions (title, description, app_version, os_version, is_solved)
-  VALUES (v_title, v_description, v_version, nullif(trim(coalesce(p_os_version, '')), ''), false);
+  VALUES (v_title, v_description, v_version, left(nullif(trim(coalesce(p_os_version, '')), ''), 200), false);
 END;
 $$;
 

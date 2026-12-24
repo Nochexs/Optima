@@ -6,6 +6,7 @@ import {
   Gpu,
   MemoryStick,
   Monitor,
+  RefreshCw,
   Scale,
   Search,
   Sparkles,
@@ -121,6 +122,8 @@ export function Upgrades({
 }: UpgradesProps) {
   const isCompact = cardDensity === 'compact';
   const [compareMode, setCompareMode] = useState<CompareMode>('gpu');
+  const [cpuSuggestionSeed, setCpuSuggestionSeed] = useState(0);
+  const [gpuSuggestionSeed, setGpuSuggestionSeed] = useState(0);
   const [brandFilter, setBrandFilter] = useState<string>('ALL');
   const [tierFilter, setTierFilter] = useState<TierFilter>('ALL');
   const [resFilter, setResFilter] = useState<MonitorResFilter>('ALL');
@@ -288,15 +291,155 @@ export function Upgrades({
     setSearchQuery('');
   };
 
-  const cpuSuggestions = cpuCatalog
-    .filter((item) => !cpuMatch || item.score >= cpuMatch.score + 8)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3);
+  const isWorkstationOrServer = (name: string) =>
+    /threadripper|xeon|epyc|quadro|ada generation|rtx a\d{4}|tesla|h100|a100|instinct|pro w\d{4}|\b(4090\s*d|5090\s*d|4080\s*d)\b/i.test(
+      name,
+    );
 
-  const gpuSuggestions = gpuCatalog
-    .filter((item) => !gpuMatch || item.score >= gpuMatch.score + 8)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3);
+  const isMobilePart = (name: string) =>
+    /\blaptop\b|\bmax-?q\b|\bmobile\b|\b\d{4}(?:hx3d|hx|hs|hk|hq|h|u|p)\b|\bg[47]\b|\brx\s*\d{4}[ms]\b|\barc\s*a\d{3}m\b|\bradeon\s*[678]\d0m\b/i.test(
+      name,
+    );
+
+  const getCpuClass = (name: string): number | null => {
+    const m = name.match(/\b(?:ryzen(?:\s+ai)?|core(?:\s+ultra)?)\s+i?([3579])\b/i);
+    return m ? Number(m[1]) : null;
+  };
+
+  const getBaseGpuKey = (name: string): string => {
+    const m = name.match(
+      /\b((?:rtx|gtx)\s*\d{4}(?:\s*ti)?(?:\s*super)?|rx\s*\d{4}(?:\s*xt|\s*xtx|\s*gre)?|arc\s*[ab]\d{3})\b/i,
+    );
+    return m ? m[1].toLowerCase().replace(/\s+/g, ' ').trim() : name.toLowerCase();
+  };
+
+  const systemIsLaptop =
+    isMobilePart(snapshot.cpuName) || isMobilePart(snapshot.gpuName);
+
+  const pickSmartSuggestions = (
+    kind: 'cpu' | 'gpu',
+    catalog: HardwareCatalogItem[],
+    current: HardwareCatalogItem | null,
+    partnerScore: number | null,
+    seed: number,
+  ): HardwareCatalogItem[] => {
+    let pool = catalog.filter(
+      (item) =>
+        !isWorkstationOrServer(item.name) &&
+        (systemIsLaptop ? true : !isMobilePart(item.name)),
+    );
+
+    // GPU önerilerinde aynı çip için AIB (ASUS Dual, MSI Ventus vb.) tekrarlarını temizle; referans adı tercih et
+    if (kind === 'gpu') {
+      const dedup = new Map<string, HardwareCatalogItem>();
+      for (const item of pool) {
+        const key = getBaseGpuKey(item.name);
+        const existing = dedup.get(key);
+        if (!existing || item.name.length < existing.name.length) {
+          dedup.set(key, item);
+        }
+      }
+      pool = Array.from(dedup.values());
+    }
+
+    if (pool.length < 6) {
+      pool = catalog.filter((item) => !isWorkstationOrServer(item.name));
+    }
+
+    // Mevcut donanım eşleşmediyse farklı sınıflardan (Orta / Üst / Amiral) 3 dengeli öneri sun
+    if (!current) {
+      const sorted = [...pool].sort((a, b) => a.score - b.score);
+      if (sorted.length <= 3) return sorted.reverse();
+      return [
+        sorted[Math.floor(sorted.length * 0.55)],
+        sorted[Math.floor(sorted.length * 0.78)],
+        sorted[Math.floor(sorted.length * 0.94)],
+      ];
+    }
+
+    const currentCpuClass = kind === 'cpu' ? getCpuClass(current.name) : null;
+    let stronger = pool.filter((item) => {
+      if (item.id === current.id || item.score < current.score + 6) return false;
+      if (kind === 'gpu' && getBaseGpuKey(item.name) === getBaseGpuKey(current.name)) {
+        return false;
+      }
+      return true;
+    });
+
+    // CPU'da mantıklı sınıf adımı: ör. Ryzen 5 -> en fazla Ryzen 7 (Ryzen 9 önerme), Core i5 -> en fazla Core i7
+    if (kind === 'cpu' && currentCpuClass !== null && currentCpuClass < 9) {
+      const maxClass = currentCpuClass === 3 ? 5 : currentCpuClass === 5 ? 7 : 9;
+      const classScoped = stronger.filter((item) => {
+        const cls = getCpuClass(item.name);
+        return cls === null || cls <= maxClass;
+      });
+      if (classScoped.length >= 2) {
+        stronger = classScoped;
+      }
+    }
+
+    if (stronger.length === 0) return [];
+
+    // Aynı marka ve daha güncel mimariye hafif öncelik vererek kademeli yükseltme puanı hesapla
+    const rankForTarget = (targetScore: number, candidates: HardwareCatalogItem[]) =>
+      [...candidates].sort((a, b) => {
+        const distA = Math.abs(a.score - targetScore);
+        const distB = Math.abs(b.score - targetScore);
+        const brandBonusA =
+          a.brand.toLowerCase() === current.brand.toLowerCase() ? -2.0 : 0;
+        const brandBonusB =
+          b.brand.toLowerCase() === current.brand.toLowerCase() ? -2.0 : 0;
+        const yearBonusA = a.releaseYear >= 2024 ? -1.0 : a.releaseYear >= 2023 ? -0.4 : 0;
+        const yearBonusB = b.releaseYear >= 2024 ? -1.0 : b.releaseYear >= 2023 ? -0.4 : 0;
+        return distA + brandBonusA + yearBonusA - (distB + brandBonusB + yearBonusB);
+      });
+
+    // Karşı bileşen mevcutsa dengeyi gözeten 3 gerçekçi hedef skor belirle (Dengeli -> Güçlü -> Üst)
+    const idealBase =
+      partnerScore !== null
+        ? Math.max(current.score + 8, Math.min(partnerScore + 8, current.score + 16))
+        : current.score + 10;
+
+    const targets = [
+      Math.min(100, idealBase),
+      Math.min(100, idealBase + 7),
+      Math.min(100, idealBase + 16),
+    ];
+
+    const chosen: HardwareCatalogItem[] = [];
+    for (let ti = 0; ti < targets.length; ti++) {
+      const target = targets[ti];
+      const remaining = stronger.filter(
+        (item) => !chosen.some((c) => c.id === item.id),
+      );
+      if (remaining.length === 0) break;
+      const ranked = rankForTarget(target, remaining);
+      // Her yenilemede aynı basamaktaki en uygun adaylar arasında dengeli dönüşüm yap
+      const windowSize = Math.min(ranked.length, 6);
+      const pickIdx = (seed + ti) % windowSize;
+      const best = ranked[pickIdx] ?? ranked[0];
+      if (best) chosen.push(best);
+    }
+
+    // Sonuçları skor sırasına (küçükten büyüğe mantıklı yükseltme basamağı) göre göster
+    return chosen.sort((a, b) => a.score - b.score);
+  };
+
+  const cpuSuggestions = pickSmartSuggestions(
+    'cpu',
+    cpuCatalog,
+    cpuMatch,
+    gpuMatch?.score ?? null,
+    cpuSuggestionSeed,
+  );
+
+  const gpuSuggestions = pickSmartSuggestions(
+    'gpu',
+    gpuCatalog,
+    gpuMatch,
+    cpuMatch?.score ?? null,
+    gpuSuggestionSeed,
+  );
 
   let bottleneckTitle: string = t.upgrades.waitingMatch;
   let bottleneckDesc: string = t.upgrades.waitingMatchDesc;
@@ -1187,7 +1330,14 @@ export function Upgrades({
           {cpuMatch ? (
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-emerald-300 tabular-nums">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {t.upgrades.scoreLabel}: {cpuMatch.score} / 100 · {cpuMatch.tier}
+              {t.upgrades.scoreLabel}: {cpuMatch.score} / 100 ·{' '}
+              {cpuMatch.tier === 'entry'
+                ? t.upgrades.tierEntry
+                : cpuMatch.tier === 'mid'
+                  ? t.upgrades.tierMid
+                  : cpuMatch.tier === 'high'
+                    ? t.upgrades.tierHigh
+                    : t.upgrades.tierEnthusiast}
             </p>
           ) : (
             <p className="mt-2 text-xs text-slate-500">{t.dashboard.unmatched}</p>
@@ -1202,7 +1352,14 @@ export function Upgrades({
           {gpuMatch ? (
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-emerald-300 tabular-nums">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {t.upgrades.scoreLabel}: {gpuMatch.score} / 100 · {gpuMatch.tier}
+              {t.upgrades.scoreLabel}: {gpuMatch.score} / 100 ·{' '}
+              {gpuMatch.tier === 'entry'
+                ? t.upgrades.tierEntry
+                : gpuMatch.tier === 'mid'
+                  ? t.upgrades.tierMid
+                  : gpuMatch.tier === 'high'
+                    ? t.upgrades.tierHigh
+                    : t.upgrades.tierEnthusiast}
             </p>
           ) : (
             <p className="mt-2 text-xs text-slate-500">{t.dashboard.unmatched}</p>
@@ -1213,8 +1370,20 @@ export function Upgrades({
       {/* 4. Önerilen Yükseltmeler */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <GlassCard>
-          <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
-            <Sparkles className="h-4 w-4 text-sky-400" /> {t.upgrades.suggestedCpus}
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
+              <Sparkles className="h-4 w-4 text-sky-400" /> {t.upgrades.suggestedCpus}
+            </div>
+            {cpuSuggestions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setCpuSuggestionSeed((s) => s + 1)}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
+              >
+                <RefreshCw className="h-3 w-3" />
+                {t.upgrades.refreshSuggestions}
+              </button>
+            )}
           </div>
           {cpuSuggestions.length === 0 ? (
             <p className="text-xs text-slate-400">{t.upgrades.cpuTopTier}</p>
@@ -1230,8 +1399,20 @@ export function Upgrades({
         </GlassCard>
 
         <GlassCard>
-          <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
-            <Sparkles className="h-4 w-4 text-indigo-400" /> {t.upgrades.suggestedGpus}
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
+              <Sparkles className="h-4 w-4 text-indigo-400" /> {t.upgrades.suggestedGpus}
+            </div>
+            {gpuSuggestions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setGpuSuggestionSeed((s) => s + 1)}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
+              >
+                <RefreshCw className="h-3 w-3" />
+                {t.upgrades.refreshSuggestions}
+              </button>
+            )}
           </div>
           {gpuSuggestions.length === 0 ? (
             <p className="text-xs text-slate-400">{t.upgrades.gpuTopTier}</p>

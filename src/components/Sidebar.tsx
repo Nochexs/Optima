@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   Activity,
   ArrowUpCircle,
@@ -7,7 +8,10 @@ import {
   Settings,
 } from 'lucide-react';
 import type { AppTranslations } from '../i18n/translations';
-import { CURRENT_APP_VERSION } from '../services/updateService';
+import {
+  CURRENT_APP_VERSION,
+  getCurrentAppVersion,
+} from '../services/updateService';
 import type { AppUsage, PageId } from '../types';
 
 interface SidebarProps {
@@ -26,6 +30,18 @@ export function Sidebar({
   t,
   onSelect,
 }: SidebarProps) {
+  const [appVersion, setAppVersion] = useState(CURRENT_APP_VERSION);
+
+  useEffect(() => {
+    let active = true;
+    void getCurrentAppVersion().then((v) => {
+      if (active) setAppVersion(v);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const navItems: Array<{ id: PageId; label: string; icon: typeof Activity }> = [
     { id: 'dashboard', label: t.sidebar.dashboard, icon: Activity },
     { id: 'health', label: t.sidebar.health, icon: HeartPulse },
@@ -102,7 +118,7 @@ export function Sidebar({
         </div>
 
         <div className="px-2 text-xs text-slate-500">
-          <span className="tabular-nums">v{CURRENT_APP_VERSION}</span> ·{' '}
+          <span className="tabular-nums">v{appVersion}</span> ·{' '}
           {t.sidebar.openSource}
         </div>
       </div>

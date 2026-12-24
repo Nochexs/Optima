@@ -38,6 +38,17 @@ fn open_external_url(url: String) -> Result<(), String> {
         }
     }
 
+    #[cfg(target_os = "macos")]
+    {
+        let status = std::process::Command::new("open")
+            .arg(trimmed)
+            .status()
+            .map_err(|e| format!("Bağlantı varsayılan tarayıcıda açılamadı: {e}"))?;
+        if !status.success() {
+            return Err("Bağlantı varsayılan tarayıcıda açılamadı.".to_string());
+        }
+    }
+
     Ok(())
 }
 
@@ -58,8 +69,6 @@ pub fn run() {
             storage::has_desktop_shortcut,
             storage::create_desktop_shortcut,
             updater::get_app_version,
-            updater::get_current_exe_sha256,
-            updater::get_remote_exe_sha256,
             updater::get_update_file_size,
             updater::download_and_run_update,
         ])

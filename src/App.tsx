@@ -18,6 +18,7 @@ import { Upgrades } from './pages/Upgrades';
 import {
   deleteTelemetry,
   fetchSystemSnapshot,
+  refreshHardwareDatabase,
   sendTelemetry,
   setHardwarePollingInterval,
 } from './services/hardwareService';
@@ -82,6 +83,7 @@ export default function App() {
   );
   const [snapshot, setSnapshot] = useState<SystemSnapshot>(INITIAL_SNAPSHOT);
   const [activeUpdate, setActiveUpdate] = useState<UpdateCheckResult | null>(null);
+  const [autoStartUpdate, setAutoStartUpdate] = useState(false);
   const [pendingHotfix, setPendingHotfix] = useState<UpdateCheckResult | null>(null);
   const [showConsent, setShowConsent] = useState(false);
   const [savingConsent, setSavingConsent] = useState(false);
@@ -91,6 +93,14 @@ export default function App() {
   const [shortcutError, setShortcutError] = useState('');
 
   const t = getTranslations(profile.settings.language);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = profile.settings.theme;
+  }, [profile.settings.theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = profile.settings.language;
+  }, [profile.settings.language]);
 
   // 1. Açılış akışı: user.json oku -> güncelleme kontrolü -> ilk sistem özeti
   useEffect(() => {
@@ -113,13 +123,16 @@ export default function App() {
           );
           if (active && updateRes && updateRes.mode !== 'none' && updateRes.latest) {
             if (updateRes.isHotfix && !updateRes.isMandatory) {
-              // Ufak derlemelerde büyük pencereyi otomatik açma; yalnızca rozet göster
               setPendingHotfix(updateRes);
-            } else {
-              setActiveUpdate(updateRes);
             }
+            // Açılışta yeni sürüm veya derleme varsa pencereyi aç ve (DEV dışında) otomatik indir
+            setAutoStartUpdate(!import.meta.env.DEV);
+            setActiveUpdate(updateRes);
           }
         }
+
+        // İlk açılışta donanım veritabanını arka planda sessizce güncelle (açılışı bekletmez)
+        void refreshHardwareDatabase();
 
         setBootStatus(bootT.boot.loadingSystem);
         const initialSnap = await fetchSystemSnapshot().catch(() => INITIAL_SNAPSHOT);
@@ -173,16 +186,22 @@ export default function App() {
       typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
     if (isTauri) {
+      let cancelled = false;
       let unlistenFn: (() => void) | undefined;
 
       void setHardwarePollingInterval(profile.settings.pollingIntervalMs);
       listen<SystemSnapshot>('hardware-snapshot', (event) => {
         setSnapshot(event.payload);
       }).then((unlisten) => {
-        unlistenFn = unlisten;
+        if (cancelled) {
+          unlisten();
+        } else {
+          unlistenFn = unlisten;
+        }
       });
 
       return () => {
+        cancelled = true;
         if (unlistenFn) unlistenFn();
       };
     }
@@ -200,6 +219,43 @@ export default function App() {
       window.clearInterval(timer);
     };
   }, [booting, profile.settings.pollingIntervalMs]);
+
+  // 3. Uygulama açıkken belirli aralıklarla (15 dk) arka planda güncelleme kontrolü yap
+  useEffect(() => {
+    if (booting || !profile.settings.checkUpdatesOnLaunch || activeUpdate) return;
+    let active = true;
+
+    const intervalId = window.setInterval(() => {
+      void checkForUpdates(undefined, profile.settings.language).then(
+        (updateRes) => {
+          if (
+            !active ||
+            !updateRes ||
+            updateRes.mode === 'none' ||
+            !updateRes.latest
+          ) {
+            return;
+          }
+          if (updateRes.isHotfix && !updateRes.isMandatory) {
+            setPendingHotfix(updateRes);
+          } else {
+            setAutoStartUpdate(false);
+            setActiveUpdate(updateRes);
+          }
+        },
+      );
+    }, 15 * 60 * 1000);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [
+    booting,
+    profile.settings.checkUpdatesOnLaunch,
+    profile.settings.language,
+    activeUpdate,
+  ]);
 
   // Telemetri onayı verildiğinde user.json'a kaydet ve 1 kez UPSERT gönder
   const handleConsentAccept = async () => {
@@ -300,7 +356,10 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="flex h-screen flex-col overflow-hidden bg-[#0b0d10]">
+      <div
+        data-theme={profile.settings.theme}
+        className="flex h-screen flex-col overflow-hidden bg-[#0b0d10]"
+      >
         <TitleBar title="Optima" t={t} />
         <div className="relative flex-1">
           <SplashLoader statusText={bootStatus} />
@@ -311,6 +370,7 @@ export default function App() {
 
   return (
     <div
+      data-theme={profile.settings.theme}
       data-density={profile.settings.cardDensity}
       className="flex h-screen flex-col overflow-hidden text-slate-100"
     >
@@ -365,7 +425,10 @@ export default function App() {
                 t={t}
                 onChangeSettings={(next) => void handleSettingsChange(next)}
                 onToggleConsent={(val) => void handleConsentToggle(val)}
-                onOpenUpdateModal={setActiveUpdate}
+                onOpenUpdateModal={(res) => {
+                  setAutoStartUpdate(false);
+                  setActiveUpdate(res);
+                }}
               />
             )}
           </div>
@@ -382,8 +445,12 @@ export default function App() {
           hotfix={activeUpdate.hotfix}
           lang={profile.settings.language}
           isMandatory={activeUpdate.isMandatory}
+          autoStart={autoStartUpdate}
           t={t}
-          onClose={() => setActiveUpdate(null)}
+          onClose={() => {
+            setAutoStartUpdate(false);
+            setActiveUpdate(null);
+          }}
         />
       )}
 

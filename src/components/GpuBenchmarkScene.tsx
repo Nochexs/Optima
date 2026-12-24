@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import * as THREE from 'three';
 
 export interface GpuStageMetrics {
@@ -24,9 +25,18 @@ export interface GpuBenchResult {
 interface GpuBenchmarkSceneProps {
   /** Harici GPU varsa daha yoğun 3D geometri ve gölge çözünürlüğü kullanılır */
   highLoad: boolean;
+  preparingLabel?: string;
+  stageLabels?: {
+    light: string;
+    standard: string;
+    heavy: string;
+  };
+  objectsUnit?: string;
+  cancelLabel?: string;
   onProgress?: (pct: number) => void;
   onComplete: (result: GpuBenchResult) => void;
   onError?: (err: string) => void;
+  onCancel?: () => void;
 }
 
 interface StageConfig {
@@ -41,39 +51,39 @@ interface StageConfig {
   accent: string;
 }
 
-function buildStages(useHeavy: boolean): StageConfig[] {
+function buildStages(): StageConfig[] {
   return [
     {
       id: 'light',
       label: '1/3 Hafif',
-      instances: useHeavy ? 500 : 280,
-      pixelScale: 1.0,
+      instances: 600,
+      pixelScale: 0.75,
       passes: 1,
       durationMs: 2200,
       weight: 0.2,
-      refFps: useHeavy ? 320 : 180,
+      refFps: 650,
       accent: '#34d399',
     },
     {
       id: 'standard',
       label: '2/3 Standart',
-      instances: useHeavy ? 1200 : 650,
-      pixelScale: useHeavy ? 1.25 : 1.15,
-      passes: useHeavy ? 2 : 1,
+      instances: 1800,
+      pixelScale: 1.0,
+      passes: 3,
       durationMs: 2500,
       weight: 0.3,
-      refFps: useHeavy ? 200 : 110,
+      refFps: 240,
       accent: '#38bdf8',
     },
     {
       id: 'heavy',
       label: '3/3 Ağır',
-      instances: useHeavy ? 2200 : 1100,
-      pixelScale: useHeavy ? 1.65 : 1.25,
-      passes: useHeavy ? 3 : 2,
+      instances: 3600,
+      pixelScale: 1.5,
+      passes: 6,
       durationMs: 3000,
       weight: 0.5,
-      refFps: useHeavy ? 120 : 65,
+      refFps: 110,
       accent: '#fb923c',
     },
   ];
@@ -86,21 +96,29 @@ function buildStages(useHeavy: boolean): StageConfig[] {
  */
 export function GpuBenchmarkScene({
   highLoad,
+  preparingLabel = 'Tam ekrana geçildi, test başlatılıyor...',
+  stageLabels,
+  objectsUnit = 'obje',
+  cancelLabel = 'İptal · ESC',
   onProgress,
   onComplete,
   onError,
+  onCancel,
 }: GpuBenchmarkSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onProgressRef = useRef(onProgress);
   const onCompleteRef = useRef(onComplete);
   const onErrorRef = useRef(onError);
+  const onCancelRef = useRef(onCancel);
   onProgressRef.current = onProgress;
   onCompleteRef.current = onComplete;
   onErrorRef.current = onError;
+  onCancelRef.current = onCancel;
 
+  const [preparing, setPreparing] = useState(true);
   const [hud, setHud] = useState({
     stageId: 'light' as 'light' | 'standard' | 'heavy',
-    stageLabel: '1/3 Hafif',
+    stageLabel: stageLabels?.light ?? '1/3 Hafif',
     instances: 0,
     fps: 0,
     ms: 0,
@@ -141,23 +159,43 @@ export function GpuBenchmarkScene({
       rendererName = null;
     }
 
-    const isRenderedIgpu =
-      rendererName !== null &&
-      /uhd|iris|intel\(r\) hd|intel\(r\) graphics|radeon\(tm\) graphics|vega/i.test(
-        rendererName,
-      );
-    const useHeavy = highLoad && !isRenderedIgpu;
-    const stages = buildStages(useHeavy);
+    // Adil karşılaştırma için harici (dGPU) ve dahili (iGPU) kartlar birebir aynı test yüküne girer
+    const stages = buildStages();
     const totalDurationMs = stages.reduce((acc, s) => acc + s.durationMs, 0);
 
     const applyStageResolution = (stage: StageConfig) => {
       const w = Math.max(container.clientWidth, 320);
       const h = Math.max(container.clientHeight, 260);
-      renderer.setPixelRatio(
-        Math.min(Math.max(window.devicePixelRatio || 1, stage.pixelScale), 2.0),
-      );
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
       renderer.setSize(w, h);
+
+      const rtW = Math.min(2560, Math.max(320, Math.round(w * stage.pixelScale)));
+      const rtH = Math.min(1440, Math.max(240, Math.round(h * stage.pixelScale)));
+      renderTarget.setSize(rtW, rtH);
     };
+
+    const renderTarget = new THREE.WebGLRenderTarget(
+      Math.max(container.clientWidth, 320),
+      Math.max(container.clientHeight, 260),
+      {
+        depthBuffer: true,
+        stencilBuffer: false,
+      },
+    );
+
+    // WebGL2 donanım GPU zamanlayıcı eklentisi (V-Sync'ten tamamen bağımsız gerçek GPU süresi)
+    const gl2 =
+      typeof WebGL2RenderingContext !== 'undefined' &&
+      gl instanceof WebGL2RenderingContext
+        ? gl
+        : null;
+    const timerExt = gl2
+      ? (gl2.getExtension('EXT_disjoint_timer_query_webgl2') as {
+          TIME_ELAPSED_EXT: number;
+          GPU_DISJOINT_EXT: number;
+        } | null)
+      : null;
+    const pendingQueries: Array<{ query: WebGLQuery; stageIndex: number }> = [];
 
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -175,7 +213,7 @@ export function GpuBenchmarkScene({
     const w0 = Math.max(container.clientWidth, 320);
     const h0 = Math.max(container.clientHeight, 260);
     const camera = new THREE.PerspectiveCamera(46, w0 / h0, 0.1, 140);
-    camera.position.set(0, 6.0, 17.5);
+    camera.position.set(0, 7.2, 21.5);
     camera.lookAt(0, 0, 0);
 
     // İnce referans zemin ızgarası
@@ -190,8 +228,8 @@ export function GpuBenchmarkScene({
     const keyLight = new THREE.DirectionalLight('#38bdf8', 2.8);
     keyLight.position.set(10, 14, 12);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = useHeavy ? 2048 : 1024;
-    keyLight.shadow.mapSize.height = useHeavy ? 2048 : 1024;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
     scene.add(keyLight);
 
     const rimLight = new THREE.PointLight('#818cf8', 55, 45);
@@ -218,7 +256,7 @@ export function GpuBenchmarkScene({
 
     // Maksimum örnek sayısıyla tek InstancedMesh (count aşamaya göre anlık değişir)
     const maxCount = stages[stages.length - 1].instances;
-    const geometry = new THREE.IcosahedronGeometry(0.36, useHeavy ? 2 : 1);
+    const geometry = new THREE.IcosahedronGeometry(0.30, 2);
     const material = new THREE.MeshStandardMaterial({
       color: '#cbd5e1',
       metalness: 0.78,
@@ -236,7 +274,7 @@ export function GpuBenchmarkScene({
 
     for (let i = 0; i < maxCount; i++) {
       const layer = i / maxCount;
-      const radius = 3.0 + layer * 10.0;
+      const radius = 4.2 + layer * 10.5;
       const angle = i * 2.39996;
       const y = Math.sin(layer * Math.PI * 5) * 2.9;
       const speed = 0.55 + (1 - layer) * 1.25;
@@ -260,7 +298,7 @@ export function GpuBenchmarkScene({
     const syncPixel = new Uint8Array(4);
     let stageIdx = 0;
     let stageStart = performance.now();
-    const globalStart = stageStart;
+    let globalStart = stageStart;
     let lastUiUpdate = stageStart;
     let stageTimesMs: number[] = [];
     const results: GpuStageMetrics[] = [];
@@ -303,37 +341,118 @@ export function GpuBenchmarkScene({
 
     let rafId = 0;
     let disposed = false;
+    let wasFullscreen = false;
+    let enteredFullscreen = false;
+    let restoredFullscreen = false;
+    let fullscreenResizeTimer: number | null = null;
+    let startDelayTimer: number | null = null;
+    let watchdogId: number | null = null;
+
+    const appWindow =
+      typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+        ? getCurrentWindow()
+        : null;
+
+    const restoreFullscreen = () => {
+      if (restoredFullscreen || !appWindow) return;
+      restoredFullscreen = true;
+      if (enteredFullscreen && !wasFullscreen) {
+        void appWindow.setFullscreen(false).catch(() => {});
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCancelRef.current?.();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
 
     const handleContextLost = (e: Event) => {
       e.preventDefault();
       if (disposed) return;
       disposed = true;
       window.cancelAnimationFrame(rafId);
+      if (startDelayTimer !== null) window.clearTimeout(startDelayTimer);
+      if (watchdogId !== null) window.clearTimeout(watchdogId);
+      restoreFullscreen();
       onErrorRef.current?.('GPU sürücüsü WebGL bağlamını sıfırladı. Lütfen tekrar deneyin.');
     };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
 
-    // Güvenlik zaman aşımı: eski/dahili GPU çok yavaş kalsa bile test %80'de kilitlenmez
-    const watchdogId = window.setTimeout(() => {
-      if (disposed) return;
-      disposed = true;
-      window.cancelAnimationFrame(rafId);
-      const curStage = stages[Math.min(stageIdx, stages.length - 1)];
-      const fallbackRes = finalizeStage(curStage);
-      results.push(fallbackRes);
-      onCompleteRef.current({
-        avgFps: fallbackRes.avgFps,
-        low1Fps: fallbackRes.low1Fps,
-        avgFrameMs: fallbackRes.avgFrameMs,
-        score: fallbackRes.score,
-        triangles: Math.round(triPerInstance * curStage.instances),
-        instances: curStage.instances,
-        rendererName,
-        stages: results,
-      });
-    }, totalDurationMs + 8000);
+    // İlk kareyi çiz (tam ekrana geçerken siyah boş ekran yerine hazır sahne görünsün)
+    renderer.render(scene, camera);
 
-    onProgressRef.current?.(2);
+    const beginBenchmark = () => {
+      if (disposed) return;
+      handleResize();
+      stageStart = performance.now();
+      globalStart = stageStart;
+      lastUiUpdate = stageStart;
+      stageTimesMs = [];
+      setPreparing(false);
+
+      // Güvenlik zaman aşımı: eski/dahili GPU çok yavaş kalsa bile test %80'de kilitlenmez
+      watchdogId = window.setTimeout(() => {
+        if (disposed) return;
+        disposed = true;
+        window.cancelAnimationFrame(rafId);
+        restoreFullscreen();
+        const curStage = stages[Math.min(stageIdx, stages.length - 1)];
+        const fallbackRes = finalizeStage(curStage);
+        results.push(fallbackRes);
+        onCompleteRef.current({
+          avgFps: fallbackRes.avgFps,
+          low1Fps: fallbackRes.low1Fps,
+          avgFrameMs: fallbackRes.avgFrameMs,
+          score: fallbackRes.score,
+          triangles: Math.round(triPerInstance * curStage.instances),
+          instances: curStage.instances,
+          rendererName,
+          stages: results,
+        });
+      }, totalDurationMs + 8000);
+
+      onProgressRef.current?.(2);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const scheduleStartAfterFullscreen = () => {
+      if (disposed) return;
+      handleResize();
+      fullscreenResizeTimer = window.setTimeout(() => {
+        if (!disposed) handleResize();
+      }, 150);
+      // Tam ekrana geçtikten ~1.5 saniye sonra testi başlat
+      startDelayTimer = window.setTimeout(beginBenchmark, 1500);
+    };
+
+    if (appWindow) {
+      appWindow
+        .isFullscreen()
+        .catch(() => false)
+        .then((alreadyFs) => {
+          wasFullscreen = alreadyFs;
+          if (disposed) return;
+          if (alreadyFs) {
+            scheduleStartAfterFullscreen();
+            return;
+          }
+          enteredFullscreen = true;
+          void appWindow
+            .setFullscreen(true)
+            .catch(() => {})
+            .then(() => {
+              if (disposed) {
+                restoreFullscreen();
+                return;
+              }
+              scheduleStartAfterFullscreen();
+            });
+        });
+    } else {
+      scheduleStartAfterFullscreen();
+    }
 
     const tick = () => {
       if (disposed) return;
@@ -370,27 +489,77 @@ export function GpuBenchmarkScene({
         rimLight.position.x = Math.cos(t * 0.9) * 11;
         rimLight.position.z = Math.sin(t * 0.9) * 11;
 
-        // V-Sync dışı gerçek GPU çizim süresi (1x1 readPixels senkronu)
-        const rStart = performance.now();
-        for (let p = 0; p < stage.passes; p++) {
-          renderer.render(scene, camera);
-        }
-        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncPixel);
-        const rMs = Math.max(performance.now() - rStart, 0.05) / stage.passes;
+        // 1. V-Sync'ten bağımsız gerçek GPU ölçümü: ekran dışı RenderTarget + donanım zamanlayıcısı
+        let measuredMs: number | null = null;
+        if (gl2 && timerExt) {
+          // Tamamlanmış eski GPU sorgularını topla
+          while (pendingQueries.length > 0) {
+            const first = pendingQueries[0];
+            const available = gl2.getQueryParameter(
+              first.query,
+              gl2.QUERY_RESULT_AVAILABLE,
+            );
+            const disjoint = gl2.getParameter(timerExt.GPU_DISJOINT_EXT);
+            if (!available && !disjoint) break;
+            pendingQueries.shift();
+            if (!disjoint) {
+              const ns = gl2.getQueryParameter(first.query, gl2.QUERY_RESULT) as number;
+              if (first.stageIndex === stageIdx && Number.isFinite(ns) && ns > 0) {
+                measuredMs = Math.max(ns / 1_000_000, 0.05);
+                if (stageElapsed > 250) {
+                  stageTimesMs.push(measuredMs);
+                }
+              }
+            }
+            gl2.deleteQuery(first.query);
+          }
 
-        if (stageElapsed > 250) {
-          stageTimesMs.push(rMs);
+          // Yeni donanım zamanlayıcı sorgusunu başlat (ekran dışı — V-Sync beklemez)
+          const q = pendingQueries.length < 4 ? gl2.createQuery() : null;
+          renderer.setRenderTarget(renderTarget);
+          if (q) {
+            gl2.beginQuery(timerExt.TIME_ELAPSED_EXT, q);
+          }
+          for (let p = 0; p < stage.passes; p++) {
+            renderer.render(scene, camera);
+          }
+          if (q) {
+            gl2.endQuery(timerExt.TIME_ELAPSED_EXT);
+            pendingQueries.push({ query: q, stageIndex: stageIdx });
+          }
+          renderer.setRenderTarget(null);
+        } else {
+          // Yedek: ekran dışı RenderTarget üzerinde 1x1 readPixels senkronu (swapchain V-Sync dışı)
+          renderer.setRenderTarget(renderTarget);
+          const rStart = performance.now();
+          for (let p = 0; p < stage.passes; p++) {
+            renderer.render(scene, camera);
+          }
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncPixel);
+          measuredMs = Math.max(performance.now() - rStart, 0.1);
+          renderer.setRenderTarget(null);
+          if (stageElapsed > 250) {
+            stageTimesMs.push(measuredMs);
+          }
         }
+
+        // 2. Kullanıcı için canlı tam ekran görüntüsünü ekrana çiz
+        renderer.render(scene, camera);
 
         const pct = Math.min(100, Math.round((globalElapsed / totalDurationMs) * 100));
         if (now - lastUiUpdate >= 120) {
           lastUiUpdate = now;
+          const displayMs =
+            measuredMs ??
+            (stageTimesMs.length > 0
+              ? stageTimesMs[stageTimesMs.length - 1]
+              : 1.0);
           setHud({
             stageId: stage.id,
             stageLabel: stage.label,
             instances: stage.instances,
-            fps: Math.round(1000 / rMs),
-            ms: Math.round(rMs * 10) / 10,
+            fps: Math.round(1000 / Math.max(displayMs, 0.05)),
+            ms: Math.round(displayMs * 10) / 10,
             pct,
           });
           onProgressRef.current?.(pct);
@@ -402,7 +571,8 @@ export function GpuBenchmarkScene({
 
           if (stageIdx >= stages.length) {
             disposed = true;
-            window.clearTimeout(watchdogId);
+            if (watchdogId !== null) window.clearTimeout(watchdogId);
+            restoreFullscreen();
             const score = Math.max(
               5,
               Math.min(
@@ -440,7 +610,8 @@ export function GpuBenchmarkScene({
         }
       } catch (err) {
         disposed = true;
-        window.clearTimeout(watchdogId);
+        if (watchdogId !== null) window.clearTimeout(watchdogId);
+        restoreFullscreen();
         onErrorRef.current?.(err instanceof Error ? err.message : 'GPU test hatası.');
         return;
       }
@@ -448,14 +619,26 @@ export function GpuBenchmarkScene({
       rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
-
     return () => {
       disposed = true;
-      window.clearTimeout(watchdogId);
+      if (watchdogId !== null) window.clearTimeout(watchdogId);
+      if (startDelayTimer !== null) window.clearTimeout(startDelayTimer);
+      if (fullscreenResizeTimer !== null) {
+        window.clearTimeout(fullscreenResizeTimer);
+      }
+      restoreFullscreen();
+      window.removeEventListener('keydown', handleKeyDown);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       window.removeEventListener('resize', handleResize);
       window.cancelAnimationFrame(rafId);
+      if (gl2) {
+        while (pendingQueries.length > 0) {
+          const item = pendingQueries.shift();
+          if (item) gl2.deleteQuery(item.query);
+        }
+      }
+      renderer.setRenderTarget(null);
+      renderTarget.dispose();
       ringGeo.dispose();
       ringMat.dispose();
       geometry.dispose();
@@ -489,17 +672,33 @@ export function GpuBenchmarkScene({
         : 'bg-emerald-400';
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#07090d]">
-      <div ref={containerRef} className="h-80 w-full" />
+    <div
+      data-gpu-canvas="true"
+      className="fixed inset-0 z-50 h-screen w-screen overflow-hidden bg-[#07090d]"
+    >
+      <div ref={containerRef} className="h-full w-full" />
+
+      {preparing && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/45 backdrop-blur-[2px]">
+          <div className="flex items-center gap-2.5 rounded-xl border border-sky-400/30 bg-black/75 px-4 py-2.5 text-xs font-medium text-sky-200 backdrop-blur-md">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400" />
+            <span>{preparingLabel}</span>
+          </div>
+        </div>
+      )}
 
       {/* Sol üst: aktif aşama */}
       <div
         className={`pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm tabular-nums ${stagePillClass}`}
       >
         <span className={`h-1.5 w-1.5 animate-pulse rounded-full ${stageDotClass}`} />
-        <span>{hud.stageLabel}</span>
+        <span>
+          {stageLabels ? stageLabels[hud.stageId] : hud.stageLabel}
+        </span>
         <span className="text-slate-500">·</span>
-        <span>{hud.instances} obje</span>
+        <span>
+          {hud.instances} {objectsUnit}
+        </span>
       </div>
 
       {/* Sağ üst: limitsiz FPS + kare süresi */}
@@ -508,6 +707,15 @@ export function GpuBenchmarkScene({
         <span className="text-slate-500">·</span>
         <span className="text-[11px] text-slate-300">{hud.ms.toFixed(1)} ms</span>
       </div>
+
+      {/* Sağ alt: iptal / ESC */}
+      <button
+        type="button"
+        onClick={() => onCancel?.()}
+        className="absolute bottom-5 right-4 rounded-lg border border-white/15 bg-black/60 px-3 py-1.5 text-xs font-medium text-slate-200 backdrop-blur-sm transition hover:border-white/30 hover:bg-black/80 hover:text-white"
+      >
+        {cancelLabel}
+      </button>
 
       {/* Alt ilerleme çizgisi */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/10">

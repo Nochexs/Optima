@@ -21,6 +21,7 @@ interface UpdateModalProps {
   hotfix?: AppHotfixRecord | null;
   lang: LanguageCode;
   isMandatory: boolean;
+  autoStart?: boolean;
   t: AppTranslations;
   onClose: () => void;
 }
@@ -56,6 +57,7 @@ export function UpdateModal({
   hotfix = null,
   lang,
   isMandatory,
+  autoStart = false,
   t,
   onClose,
 }: UpdateModalProps) {
@@ -67,6 +69,7 @@ export function UpdateModal({
   const [errorMessage, setErrorMessage] = useState<string>('');
 
   const lastSampleRef = useRef<{ time: number; bytes: number } | null>(null);
+  const autoStartedRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -92,6 +95,7 @@ export function UpdateModal({
       typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
     if (!isTauri) return;
 
+    let cancelled = false;
     let unlistenFn: (() => void) | undefined;
 
     listen<UpdateProgressPayload>('update-progress', (event) => {
@@ -117,10 +121,15 @@ export function UpdateModal({
         lastSampleRef.current = { time: now, bytes: downloaded };
       }
     }).then((unlisten) => {
-      unlistenFn = unlisten;
+      if (cancelled) {
+        unlisten();
+      } else {
+        unlistenFn = unlisten;
+      }
     });
 
     return () => {
+      cancelled = true;
       if (unlistenFn) unlistenFn();
     };
   }, []);
@@ -133,13 +142,20 @@ export function UpdateModal({
     setIsDownloading(true);
 
     try {
-      await downloadAndRunUpdate(update.download_url);
+      const expectedSha256 = hotfix?.build_hash ?? update.build_hash ?? null;
+      await downloadAndRunUpdate(update.download_url, expectedSha256);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setErrorMessage(msg);
       setIsDownloading(false);
     }
   };
+
+  useEffect(() => {
+    if (!autoStart || import.meta.env.DEV || autoStartedRef.current) return;
+    autoStartedRef.current = true;
+    void handleStartDownload();
+  }, [autoStart]);
 
   const isRollback = mode === 'rollback';
   const heading = isRollback
@@ -272,9 +288,22 @@ export function UpdateModal({
         </div>
 
         {errorMessage && (
-          <div className="mt-4 rounded-xl border border-rose-400/25 bg-rose-500/10 p-3 text-xs text-rose-200">
-            {errorMessage}
+          <div className="mt-4 space-y-2">
+            <div className="rounded-xl border border-rose-400/25 bg-rose-500/10 p-3 text-xs text-rose-200">
+              {errorMessage}
+            </div>
+            {/sha-?256/i.test(errorMessage) && (
+              <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-3 text-xs text-amber-200">
+                {t.updateModal.sha256RetryHint}
+              </div>
+            )}
           </div>
+        )}
+
+        {autoStart && isDownloading && !errorMessage && (
+          <p className="mt-3 text-[11px] text-sky-300">
+            {t.updateModal.autoDownloading}
+          </p>
         )}
 
         <div className="mt-6 flex items-center justify-end gap-2.5">

@@ -16,9 +16,9 @@ export type UpdateMode = 'upgrade' | 'rollback' | 'none';
 
 export type TempUnit = 'C' | 'F';
 
-export type ThemeMode = 'dark' | 'light';
-
 export type LanguageCode = 'tr' | 'en';
+
+export type ThemeMode = 'dark' | 'light';
 
 export type CardDensity = 'comfortable' | 'compact';
 
@@ -187,6 +187,7 @@ export interface TelemetryPayload {
   os_version: string;
   cpu_name: string;
   gpu_name: string;
+  gpus: GpuInfo[];
   ram_gb: number;
   app_version: string;
   monitor_name: string | null;
@@ -205,11 +206,10 @@ export interface TelemetryPayload {
 /** user.json içindeki kullanıcı ayarları şeması */
 export interface UserSettings {
   language: LanguageCode;
+  theme: ThemeMode;
   checkUpdatesOnLaunch: boolean;
-  autoStart: boolean;
   pollingIntervalMs: number;
   tempUnit: TempUnit;
-  theme: ThemeMode;
   cardDensity: CardDensity;
   showMonitors: boolean;
   showDisks: boolean;
@@ -218,6 +218,16 @@ export interface UserSettings {
 export interface BenchmarkProgress {
   stage: 'cpu_single' | 'cpu_multi' | 'ram' | 'disk' | 'gpu' | 'done' | string;
   percent: number;
+}
+
+export interface DiskBenchResult {
+  mountPoint: string;
+  name: string;
+  kind: string;
+  writeMbS: number;
+  readMbS: number;
+  score: number;
+  fileMb: number;
 }
 
 export interface SystemBenchResult {
@@ -234,6 +244,7 @@ export interface SystemBenchResult {
   diskWriteMbS: number;
   diskReadMbS: number;
   diskFileMb: number;
+  diskResults?: DiskBenchResult[];
   durationSec: number;
   completedAt: string;
 }
@@ -260,6 +271,5 @@ export interface UserProfile {
   device_id: string;
   consent: boolean | null;
   desktop_shortcut_prompted: boolean;
-  reported_hardware: string[];
   settings: UserSettings;
 }

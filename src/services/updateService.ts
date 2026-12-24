@@ -10,7 +10,7 @@ import type {
 } from '../types';
 
 export const CURRENT_APP_VERSION = '1.0.0';
-export const CURRENT_BUILD_NUMBER = 3;
+export const CURRENT_BUILD_NUMBER = 15;
 
 /** Tauri çalışma ortamında olup olmadığını kontrol eder */
 function isTauriRuntime(): boolean {
@@ -201,9 +201,15 @@ export async function getUpdateFileSize(url: string): Promise<number> {
 }
 
 /** Rust backend'de stream indirmeyi başlatır ve bitince kurulumu çalıştırır */
-export async function downloadAndRunUpdate(url: string): Promise<void> {
+export async function downloadAndRunUpdate(
+  url: string,
+  expectedSha256?: string | null,
+): Promise<void> {
   if (!isTauriRuntime()) {
     throw new Error('Güncelleme indirme yalnızca Tauri masaüstü uygulamasında çalışır.');
   }
-  await invoke<void>('download_and_run_update', { url });
+  await invoke<void>('download_and_run_update', {
+    url,
+    expectedSha256: expectedSha256 ?? null,
+  });
 }

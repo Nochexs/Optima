@@ -78,11 +78,14 @@ const FALLBACK_SNAPSHOT: SystemSnapshot = {
   },
 };
 
+type CatalogKey = 'cpus' | 'gpus' | 'monitors' | 'rams';
+
 interface CachedHardwareDb {
   cpus: HardwareCatalogItem[];
   gpus: HardwareCatalogItem[];
   monitors: MonitorCatalogItem[];
   rams: RamCatalogItem[];
+  etags?: Partial<Record<CatalogKey, string>>;
   updatedAt: string | null;
   source: 'cache' | 'bundled';
 }
@@ -113,6 +116,7 @@ function loadHardwareCache(): CachedHardwareDb {
           gpus: parsed.gpus,
           monitors: parsed.monitors,
           rams: parsed.rams,
+          etags: parsed.etags && typeof parsed.etags === 'object' ? parsed.etags : undefined,
           updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : null,
           source: 'cache',
         };
@@ -387,6 +391,7 @@ export async function sendTelemetry(
     os_version: snapshot.osVersion,
     cpu_name: snapshot.cpuName,
     gpu_name: snapshot.gpuName,
+    gpus: snapshot.gpus,
     ram_gb: snapshot.ramTotalGb,
     app_version: appVersion,
     monitor_name: primaryMonitor?.name ?? null,
@@ -422,6 +427,7 @@ export async function sendTelemetry(
     p_ram_ddr_type: payload.ram_ddr_type,
     p_ram_speed_mhz: payload.ram_speed_mhz,
     p_ram_sticks: payload.ram_sticks,
+    p_gpus: payload.gpus,
   });
 
   if (error) return { ok: false, error: error.message };
@@ -448,9 +454,36 @@ export async function deleteTelemetry(
   return { ok: true };
 }
 
+/** ETag (If-None-Match) kullanarak yalnızca sunucuda değişen JSON dosyasını indirir */
+async function fetchCatalogIfChanged<T>(
+  url: string,
+  cachedData: T[],
+  prevEtag?: string,
+): Promise<{ ok: true; data: T[]; etag?: string; changed: boolean } | { ok: false; status: number }> {
+  const headers: HeadersInit = {};
+  if (prevEtag && cachedData.length > 0) {
+    headers['If-None-Match'] = prevEtag;
+  }
+
+  const res = await fetch(url, { cache: 'no-cache', headers });
+  if (res.status === 304) {
+    return { ok: true, data: cachedData, etag: prevEtag, changed: false };
+  }
+  if (!res.ok) {
+    return { ok: false, status: res.status };
+  }
+
+  const parsed = (await res.json()) as T[];
+  if (!Array.isArray(parsed)) {
+    return { ok: false, status: 422 };
+  }
+  const etag = res.headers.get('etag') ?? undefined;
+  return { ok: true, data: parsed, etag, changed: true };
+}
+
 /**
- * GitHub üzerindeki güncel cpus.json, gpus.json ve monitors.json dosyalarını indirip
- * yerel önbelleğe kaydeder (manuel / isteğe bağlı güncelleme).
+ * GitHub üzerindeki cpus.json, gpus.json, monitors.json ve rams.json dosyalarını
+ * ETag (If-None-Match) ile kontrol eder; yalnızca değişen dosyaları indirir (304 = 0 byte).
  */
 export async function refreshHardwareDatabase(
   baseUrl: string = DEFAULT_GITHUB_DATA_BASE_URL,
@@ -460,23 +493,47 @@ export async function refreshHardwareDatabase(
   gpuCount: number;
   monitorCount: number;
   ramCount: number;
+  updatedFiles?: CatalogKey[];
   error?: string;
 }> {
   try {
     const cleanBase = baseUrl.replace(/\/+$/, '');
+    const current = loadHardwareCache();
+    const prevEtags = current.etags ?? {};
+
     const [cpuRes, gpuRes, monRes, ramRes] = await Promise.all([
-      fetch(`${cleanBase}/cpus.json`, { cache: 'no-store' }),
-      fetch(`${cleanBase}/gpus.json`, { cache: 'no-store' }),
-      fetch(`${cleanBase}/monitors.json`, { cache: 'no-store' }),
-      fetch(`${cleanBase}/rams.json`, { cache: 'no-store' }),
+      fetchCatalogIfChanged<HardwareCatalogItem>(
+        `${cleanBase}/cpus.json`,
+        current.cpus,
+        prevEtags.cpus,
+      ),
+      fetchCatalogIfChanged<HardwareCatalogItem>(
+        `${cleanBase}/gpus.json`,
+        current.gpus,
+        prevEtags.gpus,
+      ),
+      fetchCatalogIfChanged<MonitorCatalogItem>(
+        `${cleanBase}/monitors.json`,
+        current.monitors,
+        prevEtags.monitors,
+      ),
+      fetchCatalogIfChanged<RamCatalogItem>(
+        `${cleanBase}/rams.json`,
+        current.rams,
+        prevEtags.rams,
+      ),
     ]);
 
     if (!cpuRes.ok || !gpuRes.ok || !monRes.ok || !ramRes.ok) {
+      const cpuStatus = cpuRes.ok ? 200 : cpuRes.status;
+      const gpuStatus = gpuRes.ok ? 200 : gpuRes.status;
+      const monStatus = monRes.ok ? 200 : monRes.status;
+      const ramStatus = ramRes.ok ? 200 : ramRes.status;
       const isNotFound =
-        cpuRes.status === 404 ||
-        gpuRes.status === 404 ||
-        monRes.status === 404 ||
-        ramRes.status === 404;
+        cpuStatus === 404 ||
+        gpuStatus === 404 ||
+        monStatus === 404 ||
+        ramStatus === 404;
       return {
         ok: false,
         cpuCount: 0,
@@ -485,49 +542,43 @@ export async function refreshHardwareDatabase(
         ramCount: 0,
         error: isNotFound
           ? 'Uzak GitHub deposunda en az bir liste bulunamadı (404). Yerleşik katalog kullanılıyor.'
-          : `Donanım veritabanı indirilemedi (CPU: ${cpuRes.status}, GPU: ${gpuRes.status}, Monitör: ${monRes.status}, RAM: ${ramRes.status}).`,
+          : `Donanım veritabanı indirilemedi (CPU: ${cpuStatus}, GPU: ${gpuStatus}, Monitör: ${monStatus}, RAM: ${ramStatus}).`,
       };
     }
 
-    const cpus = (await cpuRes.json()) as HardwareCatalogItem[];
-    const gpus = (await gpuRes.json()) as HardwareCatalogItem[];
-    const monitors = (await monRes.json()) as MonitorCatalogItem[];
-    const rams = (await ramRes.json()) as RamCatalogItem[];
-
-    if (
-      !Array.isArray(cpus) ||
-      !Array.isArray(gpus) ||
-      !Array.isArray(monitors) ||
-      !Array.isArray(rams)
-    ) {
-      return {
-        ok: false,
-        cpuCount: 0,
-        gpuCount: 0,
-        monitorCount: 0,
-        ramCount: 0,
-        error: 'İndirilen JSON formatı geçersiz.',
-      };
-    }
+    const updatedFiles: CatalogKey[] = [];
+    if (cpuRes.changed) updatedFiles.push('cpus');
+    if (gpuRes.changed) updatedFiles.push('gpus');
+    if (monRes.changed) updatedFiles.push('monitors');
+    if (ramRes.changed) updatedFiles.push('rams');
 
     const nextCache: CachedHardwareDb = {
-      cpus,
-      gpus,
-      monitors,
-      rams,
+      cpus: cpuRes.data,
+      gpus: gpuRes.data,
+      monitors: monRes.data,
+      rams: ramRes.data,
+      etags: {
+        cpus: cpuRes.etag ?? prevEtags.cpus,
+        gpus: gpuRes.etag ?? prevEtags.gpus,
+        monitors: monRes.etag ?? prevEtags.monitors,
+        rams: ramRes.etag ?? prevEtags.rams,
+      },
       updatedAt: new Date().toISOString(),
       source: 'cache',
     };
 
     memoryHardwareCache = nextCache;
-    localStorage.setItem(HARDWARE_CACHE_KEY, JSON.stringify(nextCache));
+    if (updatedFiles.length > 0 || current.source !== 'cache') {
+      localStorage.setItem(HARDWARE_CACHE_KEY, JSON.stringify(nextCache));
+    }
 
     return {
       ok: true,
-      cpuCount: cpus.length,
-      gpuCount: gpus.length,
-      monitorCount: monitors.length,
-      ramCount: rams.length,
+      cpuCount: nextCache.cpus.length,
+      gpuCount: nextCache.gpus.length,
+      monitorCount: nextCache.monitors.length,
+      ramCount: nextCache.rams.length,
+      updatedFiles,
     };
   } catch (err) {
     return {

@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Fan,
+  Gpu,
   HardDrive,
   Thermometer,
 } from 'lucide-react';
@@ -91,9 +92,12 @@ export function Health({ snapshot, tempUnit, t }: HealthProps) {
             </div>
           )}
           <p className="mt-1.5 text-xs text-slate-400">
-            {sensors.gpuFanPercent === null
-              ? t.health.gpuFanUnavailable
-              : sensors.gpuFanPercent === 0
+            {sensors.gpuFanPercent === null && sensors.gpuFanRpm === null
+              ? snapshot.gpus.length > 1
+                ? t.health.gpuFanLaptopNote
+                : t.health.gpuFanUnavailable
+              : (sensors.gpuFanPercent ?? 0) === 0 &&
+                  (sensors.gpuFanRpm ?? 0) === 0
                 ? t.health.gpuFanIdleDesc
                 : t.health.gpuFanLiveDesc}
           </p>
@@ -178,6 +182,36 @@ export function Health({ snapshot, tempUnit, t }: HealthProps) {
           </div>
         )}
       </GlassCard>
+
+      {snapshot.gpus.length > 0 && (
+        <GlassCard>
+          <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
+            <Gpu className="h-4 w-4 text-indigo-400" />
+            <span>{t.dashboard.gpuAndHealth}</span>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {snapshot.gpus.map((gpu, idx) => (
+              <div
+                key={`${gpu.name}-${idx}`}
+                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-xs"
+              >
+                <span className="truncate font-medium text-white">{gpu.name}</span>
+                <span
+                  className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                    gpu.kind === 'dedicated'
+                      ? 'border-indigo-400/25 bg-indigo-500/10 text-indigo-300'
+                      : 'border-amber-400/25 bg-amber-500/10 text-amber-300'
+                  }`}
+                >
+                  {gpu.kind === 'dedicated'
+                    ? t.dashboard.gpuDedicated
+                    : t.dashboard.gpuIntegrated}
+                </span>
+              </div>
+            ))}
+          </div>
+        </GlassCard>
+      )}
 
       <GlassCard>
         <p className="mb-3 text-xs uppercase tracking-wider text-slate-400">

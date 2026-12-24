@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import {
@@ -8,6 +8,7 @@ import {
   Gauge,
   Gpu,
   HardDrive,
+  Maximize2,
   MemoryStick,
   Play,
   ShieldCheck,
@@ -50,6 +51,7 @@ function loadLastResult(): BenchmarkResult | null {
 /** Geekbench tarzı detaylı sistem bilgileri, büyük skor kartları ve iş yükü dökümlü Benchmark ekranı */
 export function Benchmark({ snapshot, t }: BenchmarkProps) {
   const [running, setRunning] = useState(false);
+  const [showGpuConfirm, setShowGpuConfirm] = useState(false);
   const [runningGpu, setRunningGpu] = useState(false);
   const [copied, setCopied] = useState(false);
   const [pendingSysResult, setPendingSysResult] =
@@ -59,22 +61,39 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
     percent: 0,
   });
   const [statusMsg, setStatusMsg] = useState('');
+  const [selectedGpuIdx, setSelectedGpuIdx] = useState<number>(() => {
+    const idx = snapshot.gpus.findIndex((g) => g.kind === 'dedicated');
+    return idx >= 0 ? idx : 0;
+  });
   const [result, setResult] = useState<BenchmarkResult | null>(() =>
     loadLastResult(),
   );
+  const benchStartRef = useRef<number>(0);
+
+  const safeGpuIdx =
+    selectedGpuIdx >= 0 && selectedGpuIdx < snapshot.gpus.length
+      ? selectedGpuIdx
+      : 0;
+  const selectedGpu = snapshot.gpus[safeGpuIdx] ?? null;
 
   const isTauri =
     typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
   useEffect(() => {
     if (!isTauri) return;
+    let cancelled = false;
     let unlisten: (() => void) | undefined;
     listen<BenchmarkProgress>('benchmark-progress', (event) => {
       setProgress(event.payload);
     }).then((fn) => {
-      unlisten = fn;
+      if (cancelled) {
+        fn();
+      } else {
+        unlisten = fn;
+      }
     });
     return () => {
+      cancelled = true;
       if (unlisten) unlisten();
     };
   }, [isTauri]);
@@ -130,7 +149,9 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
         gpuRenderer: gpuRes.rendererName,
         gpuStages: gpuRes.stages,
         durationSec:
-          Math.round((pendingSysResult.durationSec + 7.7) * 10) / 10,
+          benchStartRef.current > 0
+            ? Math.round(((performance.now() - benchStartRef.current) / 1000) * 10) / 10
+            : pendingSysResult.durationSec,
       };
 
       setResult(finalResult);
@@ -164,7 +185,9 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
       setStatusMsg(t.benchmark.tauriOnlyWarn);
       return;
     }
+    benchStartRef.current = performance.now();
     setRunning(true);
+    setShowGpuConfirm(false);
     setRunningGpu(false);
     setPendingSysResult(null);
     setStatusMsg('');
@@ -174,7 +197,7 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
       const sysRes = await invoke<SystemBenchResult>('run_system_benchmark');
       setPendingSysResult(sysRes);
       setProgress({ stage: 'gpu', percent: 80 });
-      setRunningGpu(true);
+      setShowGpuConfirm(true);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setStatusMsg(msg.includes('iptal') ? t.benchmark.cancelledMsg : msg);
@@ -183,8 +206,14 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
     }
   };
 
+  const handleConfirmGpuStart = () => {
+    setShowGpuConfirm(false);
+    setRunningGpu(true);
+  };
+
   const handleCancel = async () => {
-    if (runningGpu) {
+    if (showGpuConfirm || runningGpu) {
+      setShowGpuConfirm(false);
       setRunningGpu(false);
       setRunning(false);
       setPendingSysResult(null);
@@ -198,6 +227,18 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
 
   const handleCopySummary = async () => {
     if (!result) return;
+    const diskLines =
+      result.diskResults && result.diskResults.length > 0
+        ? [
+            `Disk Score: ${result.diskScore}/100`,
+            ...result.diskResults.map(
+              (d) =>
+                `Disk ${d.mountPoint} (${d.kind}) Write / Read: ${d.writeMbS} / ${d.readMbS} MB/s`,
+            ),
+          ]
+        : [
+            `Disk Write / Read: ${result.diskScore}/100 (${result.diskWriteMbS} / ${result.diskReadMbS} MB/s)`,
+          ];
     const summary = [
       `Optima Benchmark Summary`,
       `Overall: ${result.overallScore}/100`,
@@ -205,7 +246,7 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
       `CPU Multi-Core: ${result.cpuMultiScore}/100 (${result.cpuMultiOpsPerSec.toFixed(1)} ops/s, ${result.cpuThreadsUsed} threads)`,
       `GPU (Three.js 3D): ${result.gpuScore}/100 (${result.gpuAvgFps} FPS, 1% Low: ${result.gpuLow1Fps} FPS)`,
       `RAM Bandwidth: ${result.ramScore}/100 (${result.ramBandwidthGbS.toFixed(2)} GB/s)`,
-      `Disk Write / Read: ${result.diskScore}/100 (${result.diskWriteMbS} / ${result.diskReadMbS} MB/s)`,
+      ...diskLines,
       `Hardware: ${snapshot.cpuName} | ${snapshot.gpuName} | ${Math.round(snapshot.ramTotalGb)} GB RAM`,
     ].join('\n');
 
@@ -251,7 +292,13 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
         },
         ...(result.gpuStages ?? []).map((st) => ({
           key: `gpu_${st.id}`,
-          label: `GPU · ${st.label}`,
+          label: `GPU · ${
+            st.id === 'heavy'
+              ? t.benchmark.gpuStageHeavy
+              : st.id === 'standard'
+                ? t.benchmark.gpuStageStandard
+                : t.benchmark.gpuStageLight
+          }`,
           metric: `${st.avgFps} FPS · ${st.avgFrameMs.toFixed(1)} ms`,
           score: st.score,
           barClass:
@@ -270,22 +317,43 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
           barClass: 'bg-emerald-400',
           icon: MemoryStick,
         },
-        {
-          key: 'disk_w',
-          label: `${t.benchmark.diskSpeed} (${t.benchmark.writeLabel})`,
-          metric: `${result.diskWriteMbS} MB/s`,
-          score: Math.max(5, Math.min(100, Math.round((result.diskWriteMbS / 2500) * 100))),
-          barClass: 'bg-amber-400',
-          icon: HardDrive,
-        },
-        {
-          key: 'disk_r',
-          label: `${t.benchmark.diskSpeed} (${t.benchmark.readLabel})`,
-          metric: `${result.diskReadMbS} MB/s`,
-          score: Math.max(5, Math.min(100, Math.round((result.diskReadMbS / 2500) * 100))),
-          barClass: 'bg-orange-400',
-          icon: HardDrive,
-        },
+        ...(result.diskResults && result.diskResults.length > 0
+          ? result.diskResults.flatMap((d) => [
+              {
+                key: `disk_w_${d.mountPoint}`,
+                label: `${d.mountPoint} (${d.kind}) · ${t.benchmark.writeLabel}`,
+                metric: `${d.writeMbS} MB/s`,
+                score: Math.max(5, Math.min(100, Math.round((d.writeMbS / 2500) * 100))),
+                barClass: 'bg-amber-400',
+                icon: HardDrive,
+              },
+              {
+                key: `disk_r_${d.mountPoint}`,
+                label: `${d.mountPoint} (${d.kind}) · ${t.benchmark.readLabel}`,
+                metric: `${d.readMbS} MB/s`,
+                score: Math.max(5, Math.min(100, Math.round((d.readMbS / 2500) * 100))),
+                barClass: 'bg-orange-400',
+                icon: HardDrive,
+              },
+            ])
+          : [
+              {
+                key: 'disk_w',
+                label: `Disk · ${t.benchmark.writeLabel}`,
+                metric: `${result.diskWriteMbS} MB/s`,
+                score: Math.max(5, Math.min(100, Math.round((result.diskWriteMbS / 2500) * 100))),
+                barClass: 'bg-amber-400',
+                icon: HardDrive,
+              },
+              {
+                key: 'disk_r',
+                label: `Disk · ${t.benchmark.readLabel}`,
+                metric: `${result.diskReadMbS} MB/s`,
+                score: Math.max(5, Math.min(100, Math.round((result.diskReadMbS / 2500) * 100))),
+                barClass: 'bg-orange-400',
+                icon: HardDrive,
+              },
+            ]),
       ]
     : [];
 
@@ -347,7 +415,7 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
               {t.benchmark.labelCpu}
             </p>
             <p className="mt-1 text-xs font-medium text-slate-100">
-              Tekli + Çoklu Çekirdek
+              {t.benchmark.infoCpuValue}
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/25 px-3.5 py-3">
@@ -355,7 +423,7 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
               {t.benchmark.labelGpu}
             </p>
             <p className="mt-1 text-xs font-medium text-slate-100">
-              3 Aşamalı Three.js 3D
+              {t.benchmark.infoGpuValue}
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/25 px-3.5 py-3">
@@ -363,7 +431,7 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
               RAM / Disk
             </p>
             <p className="mt-1 text-xs font-medium tabular-nums text-slate-100">
-              512 MB · 256 MB
+              {t.benchmark.infoRamDiskValue(snapshot.disks.length || 1)}
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/25 px-3.5 py-3">
@@ -371,10 +439,36 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
               {t.benchmark.labelDuration}
             </p>
             <p className="mt-1 text-xs font-medium tabular-nums text-slate-100">
-              ~12 sn
+              {t.benchmark.infoDurationValue}
             </p>
           </div>
         </div>
+
+        {snapshot.gpus.length > 1 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-xs">
+            <span className="text-slate-400">{t.benchmark.selectGpuLabel}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {snapshot.gpus.map((gpu, idx) => (
+                <button
+                  key={`${gpu.name}-${idx}`}
+                  type="button"
+                  disabled={running}
+                  onClick={() => setSelectedGpuIdx(idx)}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition disabled:opacity-50 ${
+                    safeGpuIdx === idx
+                      ? 'border-indigo-400/40 bg-indigo-500/15 text-indigo-200'
+                      : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {gpu.kind === 'dedicated'
+                    ? t.dashboard.gpuDedicated
+                    : t.dashboard.gpuIntegrated}
+                  : {gpu.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {(running || (progress.percent > 0 && progress.percent < 100)) && (
           <div className="space-y-1.5 border-t border-white/10 pt-3 text-xs tabular-nums">
@@ -391,16 +485,69 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
           </div>
         )}
 
+        {showGpuConfirm && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
+            <div className="glass-card w-full max-w-md space-y-4 border border-white/15 p-6 shadow-2xl">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-400/25 bg-sky-500/10 text-sky-300">
+                  <Maximize2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-white">
+                    {t.benchmark.gpuFsTitle}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    {t.benchmark.gpuFsBody}
+                  </p>
+                </div>
+              </div>
+
+              <p className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-[11px] text-slate-400">
+                {t.benchmark.gpuFsNote}
+              </p>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void handleCancel()}
+                  className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
+                >
+                  {t.benchmark.gpuFsDecline}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmGpuStart}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/90 px-4 py-2 text-xs font-semibold text-white transition hover:bg-sky-500"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  {t.benchmark.gpuFsAccept}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {runningGpu && pendingSysResult && (
           <div className="pt-2">
             <GpuBenchmarkScene
               highLoad={
-                snapshot.gpus.length === 0 ||
-                snapshot.gpus.some((g) => g.kind === 'dedicated')
+                selectedGpu
+                  ? selectedGpu.kind === 'dedicated'
+                  : snapshot.gpus.length === 0 ||
+                    snapshot.gpus.some((g) => g.kind === 'dedicated')
               }
+              preparingLabel={t.benchmark.gpuFsPreparing}
+              stageLabels={{
+                light: t.benchmark.gpuStageLight,
+                standard: t.benchmark.gpuStageStandard,
+                heavy: t.benchmark.gpuStageHeavy,
+              }}
+              objectsUnit={t.benchmark.gpuObjectsUnit}
+              cancelLabel={t.benchmark.gpuCancelEsc}
               onProgress={handleGpuProgress}
               onComplete={handleGpuComplete}
               onError={handleGpuError}
+              onCancel={() => void handleCancel()}
             />
           </div>
         )}
@@ -516,12 +663,11 @@ export function Benchmark({ snapshot, t }: BenchmarkProps) {
 
           {/* 3. Detaylı İş Yükü Dökümü */}
           <GlassCard className="space-y-3">
-            <div className="flex items-center justify-between border-b border-white/10 pb-2 text-[11px] uppercase tracking-wider text-slate-400">
-              <span>{t.benchmark.breakdownTitle}</span>
-              <div className="flex items-center gap-12 pr-1">
-                <span className="hidden sm:inline">{t.benchmark.colMetric}</span>
-                <span>{t.benchmark.colScore}</span>
-              </div>
+            <div className="grid grid-cols-12 items-center gap-3 border-b border-white/10 pb-2 text-[11px] uppercase tracking-wider text-slate-400">
+              <span className="col-span-5 sm:col-span-4">{t.benchmark.breakdownTitle}</span>
+              <span className="col-span-4 hidden sm:block" />
+              <span className="col-span-5 text-right sm:col-span-3">{t.benchmark.colMetric}</span>
+              <span className="col-span-2 text-right sm:col-span-1">{t.benchmark.colScore}</span>
             </div>
 
             <div className="divide-y divide-white/5">

@@ -13,11 +13,10 @@ export function detectSystemLanguage(): LanguageCode {
 /** Varsayılan kullanıcı ayarları */
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   language: detectSystemLanguage(),
+  theme: 'dark',
   checkUpdatesOnLaunch: true,
-  autoStart: false,
   pollingIntervalMs: 2000,
   tempUnit: 'C',
-  theme: 'dark',
   cardDensity: 'comfortable',
   showMonitors: true,
   showDisks: true,
@@ -42,7 +41,6 @@ export function createDefaultUserProfile(): UserProfile {
     device_id: generateDeviceId(),
     consent: null,
     desktop_shortcut_prompted: false,
-    reported_hardware: [],
     settings: { ...DEFAULT_USER_SETTINGS },
   };
 }
@@ -64,29 +62,22 @@ function sanitizeUserProfile(raw: Partial<UserProfile> | null | undefined): User
       typeof raw.desktop_shortcut_prompted === 'boolean'
         ? raw.desktop_shortcut_prompted
         : false,
-    reported_hardware: Array.isArray(raw.reported_hardware)
-      ? raw.reported_hardware.filter((x): x is string => typeof x === 'string')
-      : [],
     settings: {
       language:
         rawSettings.language === 'tr' || rawSettings.language === 'en'
           ? rawSettings.language
           : detectSystemLanguage(),
+      theme: rawSettings.theme === 'light' ? 'light' : 'dark',
       checkUpdatesOnLaunch:
         typeof rawSettings.checkUpdatesOnLaunch === 'boolean'
           ? rawSettings.checkUpdatesOnLaunch
           : DEFAULT_USER_SETTINGS.checkUpdatesOnLaunch,
-      autoStart:
-        typeof rawSettings.autoStart === 'boolean'
-          ? rawSettings.autoStart
-          : DEFAULT_USER_SETTINGS.autoStart,
       pollingIntervalMs:
         typeof rawSettings.pollingIntervalMs === 'number' &&
         rawSettings.pollingIntervalMs >= 500
           ? rawSettings.pollingIntervalMs
           : DEFAULT_USER_SETTINGS.pollingIntervalMs,
       tempUnit: rawSettings.tempUnit === 'F' ? 'F' : 'C',
-      theme: rawSettings.theme === 'light' ? 'light' : 'dark',
       cardDensity:
         rawSettings.cardDensity === 'compact' ? 'compact' : 'comfortable',
       showMonitors:
@@ -173,17 +164,4 @@ export async function updateUserSettings(
       ...partial,
     },
   }));
-}
-
-/** Bildirilen eksik donanım adını tekrar etmeyecek şekilde reported_hardware dizisine ekler */
-export async function addReportedHardware(
-  normalizedName: string,
-): Promise<UserProfile> {
-  return updateUserProfile((current) => {
-    if (current.reported_hardware.includes(normalizedName)) return current;
-    return {
-      ...current,
-      reported_hardware: [...current.reported_hardware, normalizedName],
-    };
-  });
 }

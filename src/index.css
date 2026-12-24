@@ -97,3 +97,139 @@
 ::-webkit-scrollbar-thumb:hover {
   background-color: rgba(56, 189, 248, 0.45);
 }
+
+/* ==========================================================================
+   Loş Tema (Dim / Eye-Friendly Mode - Düşük Parlama, Yumuşak Kontrast)
+   - [data-gpu-canvas="true"] ve içindeki her şey koyu/orijinal bırakılır.
+   ========================================================================== */
+
+[data-theme="light"],
+html[data-theme="light"] body {
+  background-color: #21262e;
+  color: #dce3ec;
+}
+
+[data-theme="light"] .glass-card {
+  background: #2a303a;
+  border: 1px solid rgba(226, 232, 240, 0.08);
+  box-shadow: 0 4px 18px -12px rgba(0, 0, 0, 0.35);
+}
+
+/* Yüzey eşleştirmeleri */
+[data-theme="light"] [class~="bg-[#0b0d10]"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *),
+[data-theme="light"] [class~="bg-[#0b0d10]/95"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  background-color: #1c2128;
+}
+
+[data-theme="light"] [class~="bg-[#0d1016]/80"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  background-color: #1e232b;
+}
+
+[data-theme="light"] [class~="bg-[#12151b]"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  background-color: #2a303a;
+}
+
+[data-theme="light"] [class~="bg-[#12151b]/95"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  background-color: rgba(42, 48, 58, 0.96);
+}
+
+[data-theme="light"] [class~="bg-black/20"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *),
+[data-theme="light"] [class~="bg-black/25"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *),
+[data-theme="light"] [class~="bg-black/30"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *),
+[data-theme="light"] [class~="bg-black/35"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  background-color: #232832;
+}
+
+[data-theme="light"] [class~="bg-white/5"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  background-color: rgba(226, 232, 240, 0.06);
+}
+
+[data-theme="light"] [class~="bg-white/10"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  background-color: rgba(226, 232, 240, 0.1);
+}
+
+[data-theme="light"] [class~="bg-white/15"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  background-color: rgba(226, 232, 240, 0.14);
+}
+
+[data-theme="light"] [class~="hover:bg-white/5"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *):hover {
+  background-color: rgba(226, 232, 240, 0.08);
+}
+
+[data-theme="light"] [class~="hover:bg-white/10"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *):hover {
+  background-color: rgba(226, 232, 240, 0.13);
+}
+
+[data-theme="light"] [class~="hover:bg-white/15"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *):hover {
+  background-color: rgba(226, 232, 240, 0.18);
+}
+
+/* Kenarlık ve ayırıcılar */
+[data-theme="light"] [class~="border-white/5"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  border-color: rgba(226, 232, 240, 0.06);
+}
+
+[data-theme="light"] [class~="border-white/10"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  border-color: rgba(226, 232, 240, 0.09);
+}
+
+[data-theme="light"] [class~="border-white/15"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  border-color: rgba(226, 232, 240, 0.14);
+}
+
+[data-theme="light"] [class~="hover:border-white/20"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *):hover {
+  border-color: rgba(226, 232, 240, 0.22);
+}
+
+[data-theme="light"] [class~="divide-white/5"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) > :not(:first-child) {
+  border-color: rgba(226, 232, 240, 0.07);
+}
+
+/* Yumuşatılmış metin tonları (göz yormayan yüksek okunabilirlik) */
+[data-theme="light"] [class~="text-white"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *):not([class~="bg-sky-500"], [class~="bg-sky-500/90"], [class~="bg-emerald-500"], [class~="bg-emerald-500/90"], [class~="bg-amber-500"], [class~="bg-amber-500/90"], [class~="bg-rose-500"], [class~="bg-rose-500/85"], [class~="bg-rose-500/90"]) {
+  color: #e6ebf2;
+}
+
+[data-theme="light"] [class~="text-slate-100"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  color: #dce3ec;
+}
+
+[data-theme="light"] [class~="text-slate-200"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  color: #cdd6e3;
+}
+
+[data-theme="light"] [class~="text-slate-300"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  color: #b7c3d3;
+}
+
+[data-theme="light"] [class~="text-slate-400"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  color: #93a1b5;
+}
+
+[data-theme="light"] [class~="text-slate-500"]:not([data-gpu-canvas="true"], [data-gpu-canvas="true"] *) {
+  color: #7b8a9f;
+}
+
+/* Form seçim alanları (select / option) */
+[data-theme="light"] select,
+[data-theme="light"] option {
+  color: #dce3ec;
+  background-color: #232832;
+}
+
+/* Loş mod kaydırma çubukları */
+[data-theme="light"] * {
+  scrollbar-color: rgba(148, 163, 184, 0.34) #21262e;
+}
+
+[data-theme="light"] ::-webkit-scrollbar-track {
+  background: #21262e;
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.34);
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(56, 189, 248, 0.5);
+}

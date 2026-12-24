@@ -1,7 +1,10 @@
 // Yerel kullanıcı yapılandırma dosyası (%APPDATA%\com.optima.app\user.json) yönetimi
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::{AppHandle, Manager};
+
+static WRITE_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// user.json dosyasının tam yolunu döndürür ve üst klasörü oluşturur
 fn resolve_user_file_path(app: &AppHandle) -> Result<PathBuf, String> {
@@ -31,23 +34,57 @@ pub fn read_user_file(app: AppHandle) -> Result<Option<String>, String> {
     Ok(Some(content))
 }
 
-/// user.json içeriğini güvenli biçimde (geçici dosya üzerinden) yazar
+/// user.json içeriğini atomik olarak (benzersiz geçici dosya ve MoveFileExW ile) yazar
 #[tauri::command]
 pub fn write_user_file(app: AppHandle, content: String) -> Result<(), String> {
     let path = resolve_user_file_path(&app)?;
-    let tmp_path = path.with_extension("json.tmp");
+    let parent = path
+        .parent()
+        .ok_or_else(|| "Uygulama veri klasörü belirlenemedi.".to_string())?;
+    let seq = WRITE_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let tmp_path = parent.join(format!("user.{}.{}.tmp", std::process::id(), seq));
 
     fs::write(&tmp_path, content.as_bytes())
         .map_err(|e| format!("Geçici user.json yazılamadı: {e}"))?;
 
-    // Windows'ta hedef dosya varsa rename öncesi atomik değişim için üzerine yaz
-    if path.exists() {
-        fs::remove_file(&path)
-            .map_err(|e| format!("Eski user.json değiştirilemedi: {e}"))?;
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        const MOVEFILE_REPLACE_EXISTING: u32 = 0x1;
+        const MOVEFILE_WRITE_THROUGH: u32 = 0x8;
+
+        extern "system" {
+            fn MoveFileExW(
+                lp_existing_file_name: *const u16,
+                lp_new_file_name: *const u16,
+                dw_flags: u32,
+            ) -> i32;
+        }
+
+        let src: Vec<u16> = tmp_path.as_os_str().encode_wide().chain(Some(0)).collect();
+        let dst: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+
+        let ok = unsafe {
+            MoveFileExW(
+                src.as_ptr(),
+                dst.as_ptr(),
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+            )
+        };
+        if ok == 0 {
+            let err = std::io::Error::last_os_error();
+            let _ = fs::remove_file(&tmp_path);
+            return Err(format!("user.json atomik olarak kaydedilemedi: {err}"));
+        }
     }
 
-    fs::rename(&tmp_path, &path)
-        .map_err(|e| format!("user.json kaydedilemedi: {e}"))?;
+    #[cfg(not(target_os = "windows"))]
+    {
+        if let Err(e) = fs::rename(&tmp_path, &path) {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(format!("user.json kaydedilemedi: {e}"));
+        }
+    }
 
     Ok(())
 }
