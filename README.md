@@ -6,7 +6,7 @@
 
 <br clear="left" />
 
-[![License](https://img.shields.io/badge/license-MIT-0ea5e9.svg)](./LICENSE)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
 [![CI](https://github.com/Nochexs/Optima/actions/workflows/ci.yml/badge.svg)](https://github.com/Nochexs/Optima/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Nochexs/Optima?color=10b981)](https://github.com/Nochexs/Optima/releases/latest)
 [![OS](https://img.shields.io/badge/OS-Windows%2010%2F11%20x64-334155.svg)](#quick-start)
@@ -81,4 +81,4 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 ## License
 
-Released under the [MIT License](./LICENSE).
+Released under the [GNU AGPL v3.0 License](./LICENSE).
