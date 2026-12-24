@@ -44,6 +44,27 @@
 
 ---
 
+## macOS Gatekeeper Notice
+
+![How to bypass macOS Gatekeeper for Optima.app](./assets/gatekeeper-guide.gif)
+
+### What you might see
+On first launch, macOS Gatekeeper may display **“Optima.app” Not Opened** (*“Apple could not verify Optima.app is free of malware”*) or **“damaged”**.
+
+### Why this happens
+macOS only automatically trusts apps signed and notarized with a paid **Apple Developer ID** certificate. Because Optima is a **100% open-source, independent, free** project, it does not carry a paid certificate. This warning does **not** mean the file is malicious.
+
+### How to run safely
+1. Verify the file hash against the `.sha256` file on the [Releases](https://github.com/Nochexs/Optima/releases/latest) page.
+2. Try opening **Optima.app** once and click **Done** on the warning dialog.
+3. Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway**.
+4. **Or** run this single command in Terminal:
+   ```bash
+   xattr -cr /Applications/Optima.app
+   ```
+
+---
+
 ## Windows SmartScreen Notice
 
 ![How to bypass Windows SmartScreen for Optima.exe](./assets/smartscreen-guide.gif)
