@@ -346,6 +346,38 @@ export function Dashboard({
               {t.dashboard.gpuIntegrated}: {snapshot.gpus[1].name}
             </p>
           )}
+          <div className="mt-2.5 flex items-center justify-between text-xs text-slate-400 tabular-nums">
+            <span className="truncate pr-2">
+              {snapshot.sensors.gpuMemUsedGb !== null &&
+              snapshot.sensors.gpuMemTotalGb !== null &&
+              snapshot.sensors.gpuMemTotalGb > 0
+                ? `${t.dashboard.vramLabel}: ${snapshot.sensors.gpuMemUsedGb.toFixed(1)} / ${snapshot.sensors.gpuMemTotalGb.toFixed(1)} GB`
+                : t.dashboard.gpuUsage}
+            </span>
+            <span
+              className={`shrink-0 ${
+                (snapshot.sensors.gpuUsagePercent ?? 0) >= 90
+                  ? 'text-amber-300'
+                  : 'text-indigo-300'
+              }`}
+            >
+              {snapshot.sensors.gpuUsagePercent !== null
+                ? `%${snapshot.sensors.gpuUsagePercent.toFixed(1)} ${t.dashboard.load}`
+                : '—'}
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                (snapshot.sensors.gpuUsagePercent ?? 0) >= 90
+                  ? 'bg-amber-400/80'
+                  : 'bg-indigo-400/80'
+              }`}
+              style={{
+                width: `${Math.min(100, Math.max(0, snapshot.sensors.gpuUsagePercent ?? 0))}%`,
+              }}
+            />
+          </div>
           <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-xs">
             <span className="text-slate-400">
               {primaryDisk

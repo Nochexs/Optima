@@ -11,6 +11,7 @@ import { UpdateModal } from './components/UpdateModal';
 import { getTranslations } from './i18n/translations';
 import { Benchmark } from './pages/Benchmark';
 import { Dashboard } from './pages/Dashboard';
+import { Display } from './pages/Display';
 import { Feedback } from './pages/Feedback';
 import { Health } from './pages/Health';
 import { Settings } from './pages/Settings';
@@ -61,6 +62,9 @@ const INITIAL_SNAPSHOT: SystemSnapshot = {
     gpuTempC: null,
     gpuFanPercent: null,
     gpuFanRpm: null,
+    gpuUsagePercent: null,
+    gpuMemUsedGb: null,
+    gpuMemTotalGb: null,
     cpuVoltageV: null,
     smartDisks: [],
   },
@@ -405,6 +409,7 @@ export default function App() {
                 t={t}
               />
             )}
+            {activePage === 'display' && <Display t={t} />}
             {activePage === 'upgrades' && (
               <Upgrades
                 snapshot={snapshot}

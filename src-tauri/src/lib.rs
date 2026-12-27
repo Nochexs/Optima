@@ -1,6 +1,7 @@
 // Optima Tauri v2 ana kütüphane girişi
 mod benchmark;
 mod hardware;
+mod monitor_control;
 mod storage;
 mod updater;
 
@@ -64,6 +65,9 @@ pub fn run() {
             benchmark::cancel_system_benchmark,
             hardware::get_system_snapshot,
             hardware::set_hardware_polling_interval,
+            monitor_control::get_monitor_controls,
+            monitor_control::set_monitor_vcp_value,
+            monitor_control::set_monitor_software_gamma,
             storage::read_user_file,
             storage::write_user_file,
             storage::has_desktop_shortcut,

@@ -3,6 +3,7 @@
 export type PageId =
   | 'dashboard'
   | 'health'
+  | 'display'
   | 'upgrades'
   | 'benchmark'
   | 'feedback'
@@ -45,8 +46,39 @@ export interface SensorSnapshot {
   gpuTempC: number | null;
   gpuFanPercent: number | null;
   gpuFanRpm: number | null;
+  gpuUsagePercent: number | null;
+  gpuMemUsedGb: number | null;
+  gpuMemTotalGb: number | null;
   cpuVoltageV: number | null;
   smartDisks: SmartDiskHealth[];
+}
+
+export type MonitorFeatureKey =
+  | 'brightness'
+  | 'contrast'
+  | 'sharpness'
+  | 'volume'
+  | 'colorPreset'
+  | 'inputSource'
+  | 'powerMode';
+
+export interface MonitorControlRange {
+  current: number;
+  min: number;
+  max: number;
+}
+
+export interface MonitorControlState {
+  index: number;
+  name: string;
+  supported: boolean;
+  brightness: MonitorControlRange | null;
+  contrast: MonitorControlRange | null;
+  sharpness: MonitorControlRange | null;
+  volume: MonitorControlRange | null;
+  colorPreset: number | null;
+  inputSource: number | null;
+  powerMode: number | null;
 }
 
 export interface MonitorInfo {

@@ -162,38 +162,65 @@ fn locate_sensor_sidecar() -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.exists())
 }
 
-/// Sidecar yoksa NVIDIA GPU sıcaklığını ve fan hızını tek nvidia-smi çağrısıyla okur
-fn read_nvidia_gpu_metrics() -> (Option<f32>, Option<u8>) {
+#[derive(Default)]
+struct NvidiaGpuMetrics {
+    temp_c: Option<f32>,
+    fan_percent: Option<u8>,
+    usage_percent: Option<f32>,
+    mem_used_gb: Option<f64>,
+    mem_total_gb: Option<f64>,
+}
+
+/// Sidecar yoksa NVIDIA GPU sıcaklık, fan hızı, kullanım (%) ve VRAM bilgisini tek nvidia-smi çağrısıyla okur
+fn read_nvidia_gpu_metrics() -> NvidiaGpuMetrics {
     #[cfg(target_os = "windows")]
     {
         let output = match Command::new("nvidia-smi")
             .args([
-                "--query-gpu=temperature.gpu,fan.speed",
+                "--query-gpu=temperature.gpu,fan.speed,utilization.gpu,memory.used,memory.total",
                 "--format=csv,noheader,nounits",
             ])
             .creation_flags(CREATE_NO_WINDOW)
             .output()
         {
             Ok(o) if o.status.success() => o,
-            _ => return (None, None),
+            _ => return NvidiaGpuMetrics::default(),
         };
 
         let text = String::from_utf8_lossy(&output.stdout);
         let Some(first_line) = text.lines().next() else {
-            return (None, None);
+            return NvidiaGpuMetrics::default();
         };
         let mut parts = first_line.split(',').map(|s| s.trim());
-        let temp = parts.next().and_then(|s| s.parse::<f32>().ok());
-        let fan = parts
+        let temp_c = parts.next().and_then(|s| s.parse::<f32>().ok());
+        let fan_percent = parts
             .next()
             .and_then(|s| s.parse::<u8>().ok())
             .map(|v| v.min(100));
-        return (temp, fan);
+        let usage_percent = parts
+            .next()
+            .and_then(|s| s.parse::<f32>().ok())
+            .map(|v| (v.clamp(0.0, 100.0) * 10.0).round() / 10.0);
+        let mem_used_gb = parts
+            .next()
+            .and_then(|s| s.parse::<f64>().ok())
+            .map(|mib| ((mib / 1024.0) * 10.0).round() / 10.0);
+        let mem_total_gb = parts
+            .next()
+            .and_then(|s| s.parse::<f64>().ok())
+            .map(|mib| ((mib / 1024.0) * 10.0).round() / 10.0);
+        return NvidiaGpuMetrics {
+            temp_c,
+            fan_percent,
+            usage_percent,
+            mem_used_gb,
+            mem_total_gb,
+        };
     }
 
     #[cfg(not(target_os = "windows"))]
     {
-        (None, None)
+        NvidiaGpuMetrics::default()
     }
 }
 
@@ -206,7 +233,7 @@ pub(super) fn query_sensor_sidecar(
         if !has_nvidia {
             return SensorSnapshot::unavailable("sidecar_unavailable");
         }
-        let (gpu_temp, gpu_fan) = read_nvidia_gpu_metrics();
+        let metrics = read_nvidia_gpu_metrics();
         #[cfg(target_os = "windows")]
         let gpu_fan_rpm = nvapi_reader
             .lock()
@@ -215,13 +242,21 @@ pub(super) fn query_sensor_sidecar(
             .and_then(|reader| reader.read_rpm());
         #[cfg(not(target_os = "windows"))]
         let gpu_fan_rpm: Option<u32> = None;
-        if gpu_temp.is_some() || gpu_fan.is_some() || gpu_fan_rpm.is_some() {
+        if metrics.temp_c.is_some()
+            || metrics.fan_percent.is_some()
+            || gpu_fan_rpm.is_some()
+            || metrics.usage_percent.is_some()
+            || metrics.mem_total_gb.is_some()
+        {
             return SensorSnapshot {
                 status: "partial_native".to_string(),
                 cpu_temp_c: None,
-                gpu_temp_c: gpu_temp,
-                gpu_fan_percent: gpu_fan,
+                gpu_temp_c: metrics.temp_c,
+                gpu_fan_percent: metrics.fan_percent,
                 gpu_fan_rpm,
+                gpu_usage_percent: metrics.usage_percent,
+                gpu_mem_used_gb: metrics.mem_used_gb,
+                gpu_mem_total_gb: metrics.mem_total_gb,
                 cpu_voltage_v: None,
                 smart_disks: Vec::new(),
             };

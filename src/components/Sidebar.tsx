@@ -5,6 +5,7 @@ import {
   Gauge,
   HeartPulse,
   MessageSquarePlus,
+  Monitor,
   Settings,
 } from 'lucide-react';
 import type { AppTranslations } from '../i18n/translations';
@@ -45,6 +46,7 @@ export function Sidebar({
   const navItems: Array<{ id: PageId; label: string; icon: typeof Activity }> = [
     { id: 'dashboard', label: t.sidebar.dashboard, icon: Activity },
     { id: 'health', label: t.sidebar.health, icon: HeartPulse },
+    { id: 'display', label: t.sidebar.display, icon: Monitor },
     { id: 'upgrades', label: t.sidebar.upgrades, icon: ArrowUpCircle },
     { id: 'benchmark', label: t.sidebar.benchmark, icon: Gauge },
     { id: 'feedback', label: t.sidebar.feedback, icon: MessageSquarePlus },

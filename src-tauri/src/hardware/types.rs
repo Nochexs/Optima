@@ -68,6 +68,12 @@ pub struct SensorSnapshot {
     pub gpu_fan_percent: Option<u8>,
     #[serde(default)]
     pub gpu_fan_rpm: Option<u32>,
+    #[serde(default)]
+    pub gpu_usage_percent: Option<f32>,
+    #[serde(default)]
+    pub gpu_mem_used_gb: Option<f64>,
+    #[serde(default)]
+    pub gpu_mem_total_gb: Option<f64>,
     pub cpu_voltage_v: Option<f32>,
     pub smart_disks: Vec<SmartDiskHealth>,
 }
@@ -81,6 +87,9 @@ impl SensorSnapshot {
             gpu_temp_c: None,
             gpu_fan_percent: None,
             gpu_fan_rpm: None,
+            gpu_usage_percent: None,
+            gpu_mem_used_gb: None,
+            gpu_mem_total_gb: None,
             cpu_voltage_v: None,
             smart_disks: Vec::new(),
         }

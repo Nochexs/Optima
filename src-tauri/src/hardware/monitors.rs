@@ -32,9 +32,9 @@ fn manufacturer_name_from_pnp(code: &str) -> &str {
 
 /// EDID'den çıkarılan temel monitör bilgileri
 #[cfg(target_os = "windows")]
-struct EdidMonitorMeta {
-    name: Option<String>,
-    size_inch: Option<f32>,
+pub(crate) struct EdidMonitorMeta {
+    pub(crate) name: Option<String>,
+    pub(crate) size_inch: Option<f32>,
 }
 
 /// 128 byte EDID verisinden üretici, model adı ve fiziksel ekran boyutunu (inç) çıkarır
@@ -109,7 +109,7 @@ fn parse_edid_monitor_meta(edid: &[u8]) -> EdidMonitorMeta {
 
 /// Windows Kayıt Defteri'nden (winreg) DISPLAY\...\EDID okuyarak monitör adı ve inç boyutunu bulur
 #[cfg(target_os = "windows")]
-fn lookup_edid_meta_for_device_id(device_id: &str) -> Option<EdidMonitorMeta> {
+pub(crate) fn lookup_edid_meta_for_device_id(device_id: &str) -> Option<EdidMonitorMeta> {
     use winreg::enums::HKEY_LOCAL_MACHINE;
     use winreg::RegKey;
 

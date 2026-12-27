@@ -22,6 +22,8 @@ use battery::collect_battery;
 use disks::collect_disks;
 pub(crate) use disks::is_nvme_mount_point;
 use gpu::{detect_gpus, detect_has_nvidia};
+#[cfg(target_os = "windows")]
+pub(crate) use monitors::lookup_edid_meta_for_device_id;
 use monitors::collect_monitors;
 use ram::collect_ram_details;
 use sensors::query_sensor_sidecar;
@@ -139,7 +141,7 @@ fn build_snapshot(
     let bytes_per_gb = 1024.0 * 1024.0 * 1024.0;
     let ram_total_gb = (sys.total_memory() as f64 / bytes_per_gb * 10.0).round() / 10.0;
     let ram_used_gb = (sys.used_memory() as f64 / bytes_per_gb * 10.0).round() / 10.0;
-    let app_usage = collect_app_usage(
+    let (app_usage, system_gpu_percent) = collect_app_usage(
         &mut sys,
         cpu_cores,
         #[cfg(target_os = "windows")]
@@ -167,11 +169,15 @@ fn build_snapshot(
         )
     };
 
-    let sensors = query_sensor_sidecar(
+    let mut sensors = query_sensor_sidecar(
         has_nvidia,
         #[cfg(target_os = "windows")]
         nvapi_reader,
     );
+    // nvidia-smi / sidecar yoksa tüm GPU'larda (AMD, Intel, NVIDIA) Windows PDH kullanımını kullan
+    if sensors.gpu_usage_percent.is_none() {
+        sensors.gpu_usage_percent = system_gpu_percent;
+    }
 
     SystemSnapshot {
         os_version: os_version.to_string(),
