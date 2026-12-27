@@ -18,9 +18,9 @@
 
 ## Preview
 
-| Dashboard (Dark) | System Health (Midnight) |
+| Dashboard (Dark) | Display & Monitor Control (Midnight) |
 | --- | --- |
-| ![Optima Dashboard - Dark Theme](assets/screenshots/dashboard-dark.png) | ![Optima Health - Midnight Theme](assets/screenshots/health-midnight.png) |
+| ![Optima Dashboard - Dark Theme](assets/screenshots/dashboard-dark.png) | ![Optima Display Control - Midnight Theme](assets/screenshots/display-midnight.png) |
 
 | Upgrade Suggestions (Forest) | Settings (Dim) |
 | --- | --- |
