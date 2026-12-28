@@ -2230,7 +2230,7 @@ dependencies = [
  "sysinfo",
  "tauri",
  "tauri-build",
- "windows-sys 0.59.0",
+ "windows-sys 0.101.0",
  "winreg 0.55.0",
 ]
 
